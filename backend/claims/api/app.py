@@ -6,15 +6,19 @@ from pathlib import Path
 from statistics import mean
 from threading import Lock
 from typing import Annotated
+from uuid import uuid4
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
+from claims.agent.activity import ActivityUnavailable, ClaimActivity, get_activity
 from claims.api.schemas import (
     AdvanceRequest,
     ClaimDetail,
     HandlerRow,
+    InboxEmail,
     Limits,
+    NewEmail,
     Pipeline,
     SimulatorState,
     SimulatorUpdate,
@@ -22,8 +26,9 @@ from claims.api.schemas import (
 from claims.api.simulator import NoData, Simulator
 from claims.api.views import claim_card, claim_detail, stage_info
 from claims.data import TEAM_ID, ClaimStore, load_dataset
+from claims.data.replay import CLAIMS_ADDRESS
 from claims.data.store import DEFAULT_PATH
-from claims.models import ClaimStatus, Stage
+from claims.models import ClaimStatus, Direction, Email, Stage
 from claims.rules import business_days_between
 
 app = FastAPI(title="Claims oversight")
@@ -76,6 +81,42 @@ def read_claim(claim_id: str, store: Store, simulator: CurrentSimulator) -> Clai
     users = {user.user_id: user for user in store.list_users(TEAM_ID)}
     assessment = simulator.assess(found.claim)
     return claim_detail(found.claim, assessment, users, found.documents, found.timeline, found.brief)
+
+
+@app.get("/claims/{claim_id}/activity")
+def read_activity(claim_id: str, store: Store) -> ClaimActivity:
+    """Separate from the claim itself, because Langfuse can take seconds to answer."""
+    found = store.get_claim(claim_id)
+    if found is None or found.claim.team_id != TEAM_ID:
+        raise HTTPException(404, "No such claim")
+    try:
+        return get_activity(claim_id)
+    except ActivityUnavailable as error:
+        raise HTTPException(503, str(error)) from error
+
+
+@app.get("/inbox")
+def read_inbox(store: Store) -> list[InboxEmail]:
+    """Newest first."""
+    emails = reversed(store.list_new_emails())
+    return [InboxEmail.model_validate(email, from_attributes=True) for email in emails]
+
+
+@app.post("/inbox", status_code=201)
+def inject_email(new: NewEmail, store: Store, simulator: CurrentSimulator) -> InboxEmail:
+    """Add an email at the simulated time. Matching it to a claim is the agent's job."""
+    email_id = f"EML-{uuid4().hex[:12]}"
+    email = Email(
+        email_id=email_id,
+        claim_id=None,
+        thread_id=email_id,
+        direction=Direction.INBOUND,
+        to_address=CLAIMS_ADDRESS,
+        sent_at=simulator.now,
+        **new.model_dump(),
+    )
+    store.add_email(email, is_new=True)
+    return InboxEmail.model_validate(email, from_attributes=True)
 
 
 @app.get("/handlers")

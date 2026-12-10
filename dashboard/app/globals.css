@@ -34,7 +34,7 @@ h2 { font-size: 1.0625rem; line-height: 1.3; font-weight: 650; }
 a { color: var(--link); text-underline-offset: 0.15em; }
 :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
 
-button, select, input {
+button, select, input, textarea {
   font: inherit;
   color: var(--ink);
   background: var(--surface);
@@ -169,10 +169,26 @@ dt { color: var(--ink-soft); }
 .document-status.missing, .document-status.rejected { color: var(--escalated); }
 .document-status.verified { color: var(--ink-soft); font-weight: 400; }
 
+.claim-side h3 { margin: 0.75rem 0 0.25rem; font-size: 0.9375rem; font-weight: 650; }
+.runs { margin-top: 0.5rem; }
+.runs > li, .inbox li { border-top: 1px solid var(--line); padding: 0.5rem 0; }
+.runs summary, .inbox summary { cursor: pointer; }
+.run-step { display: flex; justify-content: space-between; gap: 1rem; padding: 0.25rem 0; }
+.run-step > .note { white-space: nowrap; }
+.runs details > a { display: inline-block; margin-top: 0.5rem; }
+
+/* Inbox */
+.inbox { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 2.5rem; max-width: 76rem; }
+.inbox h2 { margin-bottom: 0.5rem; }
+.email-body { margin: 0.5rem 0; max-width: 70ch; white-space: pre-wrap; }
+.email-form { display: grid; gap: 0.25rem; margin-top: 0.75rem; }
+.email-form input, .email-form textarea { margin-bottom: 0.625rem; }
+.email-form button { justify-self: start; }
+
 .message { max-width: 34rem; display: grid; gap: 0.75rem; justify-items: start; padding-top: 2rem; }
 
 @media (max-width: 48rem) {
-  .claim-columns { grid-template-columns: 1fr; }
+  .claim-columns, .inbox { grid-template-columns: 1fr; }
   .timeline li { grid-template-columns: 1fr; gap: 0.125rem; }
   .changes li { grid-template-columns: 1fr; gap: 0.125rem; justify-items: start; }
   .role, .handler-filter { margin-left: 0; }

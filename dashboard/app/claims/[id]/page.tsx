@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
+import { AgentActivity } from "@/components/agent-activity";
 import { getClaim, getSimulator } from "@/lib/api";
 import {
   clockText,
@@ -50,6 +52,7 @@ export default async function ClaimPage({ params }: PageProps<"/claims/[id]">) {
       <div className="claim-head">
         <h1>{card.policyholder_name}</h1>
         <p>{card.claim_id}</p>
+        {!ownId && !claim.closed_at && <Link href={`/inbox?claim=${card.claim_id}`}>Add an email from the claimant</Link>}
       </div>
 
       <section className={`verdict ${card.status}`} aria-labelledby="why">
@@ -109,6 +112,12 @@ export default async function ClaimPage({ params }: PageProps<"/claims/[id]">) {
                 </li>
               ))}
             </ul>
+          </section>
+          <section aria-labelledby="activity">
+            <h2 id="activity">Agent activity</h2>
+            <Suspense fallback={<p>Loading agent activity…</p>}>
+              <AgentActivity claimId={card.claim_id} />
+            </Suspense>
           </section>
         </div>
       </div>

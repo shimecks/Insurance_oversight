@@ -78,6 +78,33 @@ export type Change = {
   reason: string;
 };
 
+export type NewEmail = { from_address: string; subject: string; body: string };
+export type InboxEmail = NewEmail & { email_id: string; sent_at: string };
+
+// Mirrors backend/claims/agent/activity.py.
+export type AgentRun = {
+  trace_id: string;
+  reason: string;
+  started_at: string;
+  seconds: number;
+  failed: boolean;
+  error: string | null;
+  cost_usd: number;
+  tokens: number;
+  steps: {
+    name: string;
+    started_at: string;
+    seconds: number;
+    model: string | null; // null when the step made no LLM call
+    tokens: number;
+    cost_usd: number;
+    error: string | null;
+  }[];
+  passages: { source: string; section: string; score: number }[];
+  url: string | null;
+};
+export type ClaimActivity = { claim_id: string; runs: AgentRun[]; cost_usd: number };
+
 export type Limits = {
   stage_limits_business_days: Record<string, number>;
   manager_alert_business_days: number;

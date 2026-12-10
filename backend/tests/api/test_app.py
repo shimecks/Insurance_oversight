@@ -3,6 +3,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from claims.agent.activity import ActivityUnavailable, ClaimActivity
 from claims.api.app import app, get_path, open_store
 from claims.data import load_dataset
 
@@ -84,6 +85,37 @@ def test_limits_must_cover_every_stage_and_be_positive(api):
     ).status_code == 422
     limits = api.get("/simulator").json()["limits"]
     assert api.put("/simulator/limits", json={**limits, "manager_alert_business_days": 0}).status_code == 422
+
+
+def test_injected_email_waits_in_the_inbox_at_the_simulated_time(api):
+    api.post("/simulator/advance", json={"days": 1})
+    before = api.get("/inbox").json()
+    email = {"from_address": "sam@example.com", "subject": "CLM-2026-00012", "body": "Any news?"}
+    added = api.post("/inbox", json=email)
+    assert added.status_code == 201
+    assert added.json() == added.json() | email
+    assert added.json()["sent_at"] == api.get("/simulator").json()["now"]
+    assert api.get("/inbox").json() == [added.json(), *before]
+
+
+@pytest.mark.parametrize("change", [{"from_address": "nobody"}, {"body": ""}])
+def test_bad_email_is_refused(api, change):
+    email = {"from_address": "sam@example.com", "subject": "Hello", "body": "Any news?"} | change
+    assert api.post("/inbox", json=email).status_code == 422
+
+
+def test_activity_is_returned_or_reported_unavailable(api, monkeypatch):
+    path = "/claims/CLM-2026-00012/activity"
+    empty = ClaimActivity(claim_id="CLM-2026-00012", runs=(), cost_usd=0)
+    monkeypatch.setattr("claims.api.app.get_activity", lambda _claim_id: empty)
+    assert api.get(path).json() == {"claim_id": "CLM-2026-00012", "runs": [], "cost_usd": 0}
+    assert api.get("/claims/CLM-2026-99999/activity").status_code == 404
+
+    def unavailable(_claim_id):
+        raise ActivityUnavailable("Langfuse could not be read")
+
+    monkeypatch.setattr("claims.api.app.get_activity", unavailable)
+    assert api.get(path).status_code == 503
 
 
 def test_empty_database_says_to_load_the_data(path):

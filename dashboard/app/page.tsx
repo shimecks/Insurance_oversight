@@ -17,6 +17,13 @@ function href(handler: string, status: string) {
   return query.size ? `/?${query}` : "/";
 }
 
+function heading(claims: ClaimCard[]) {
+  if (claims.length === 0) return "No open claims";
+  const past = claims.filter((claim) => isPastLimit(claim.status)).length;
+  const open = plural(claims.length, "open claim");
+  return past ? `${past} of ${open} past a limit or deadline` : `${open} within every limit and deadline`;
+}
+
 export default async function PipelinePage({ searchParams }: PageProps<"/">) {
   const params = await searchParams;
   const [pipeline, handlers, ownId] = await Promise.all([getPipeline(), getHandlers(), currentHandlerId()]);
@@ -27,15 +34,12 @@ export default async function PipelinePage({ searchParams }: PageProps<"/">) {
   const shown = inView.filter((claim) => !status || claim.status === status);
   const byUrgency = (a: ClaimCard, b: ClaimCard) =>
     Number(b.status === "escalated") - Number(a.status === "escalated") || urgency(b) - urgency(a);
-  const pastLimit = inView.filter((claim) => isPastLimit(claim.status)).length;
 
   return (
     <>
       <div className="page-head">
         <h1>
-          {pastLimit === 0
-            ? `All ${plural(inView.length, "open claim")} are within their limits and deadlines`
-            : `${pastLimit} of ${plural(inView.length, "open claim")} past a limit or deadline`}
+          {heading(inView)}
         </h1>
         <nav className="filters" aria-label="Filter by status">
           <Link href={href(ownId ? "" : handler, "")} aria-current={!status ? "true" : undefined}>

@@ -108,3 +108,21 @@ class SimulatorUpdate(SimulatorState):
 
 class AdvanceRequest(BaseModel):
     days: int = Field(ge=1, le=90)
+
+
+class InboxEmail(BaseModel):
+    """An email no agent has processed yet."""
+
+    email_id: str
+    from_address: str
+    subject: str
+    body: str
+    sent_at: AwareDatetime
+
+
+class NewEmail(BaseModel):
+    """An email to inject. It names its claim only in its text, as a real one would."""
+
+    from_address: str = Field(pattern=r"^[^@\s]+@[^@\s]+$", max_length=254)
+    subject: str = Field(max_length=200)
+    body: str = Field(min_length=1, max_length=10_000)

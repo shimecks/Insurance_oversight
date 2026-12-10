@@ -31,7 +31,13 @@ async function Header() {
         <p className="brand">Claims oversight</p>
         <nav aria-label="Main">
           <Link href="/">Pipeline</Link>
-          {!handler && <><Link href="/handlers">Handlers</Link><Link href="/limits">Limits</Link></>}
+          {!handler && (
+            <>
+              <Link href="/handlers">Handlers</Link>
+              <Link href="/inbox">Inbox</Link>
+              <Link href="/limits">Limits</Link>
+            </>
+          )}
         </nav>
         <form action={switchRole} className="role">
           <label htmlFor="role">View as</label>
