@@ -21,6 +21,7 @@ from claims.models import (
     Claim,
     Contact,
     Decision,
+    DraftStatus,
     Email,
     MoveProposal,
     Role,
@@ -29,7 +30,7 @@ from claims.models import (
     User,
     WaitingOn,
 )
-from claims.rules import close_claim, handler_acted, letter_needs, local_date
+from claims.rules import close_claim, handler_acted, letter_due, letter_needs, local_date
 
 NEW_CLAIMS = "new claims"  # one lock for all of them, so two can't get the same number
 OUTCOME_TEXT = {AppealOutcome.UPHELD: "our decision stands", AppealOutcome.OVERTURNED: "our decision was wrong"}
@@ -134,6 +135,9 @@ class Casework(DeskBase):
             claim = detail.claim
             if claim.decision_letter_sent_at:
                 raise NotAllowed("The decision letter was already sent")
+            # A crash can happen just after sending, so the claimant may have this letter already.
+            if any(d.is_letter and d.status is DraftStatus.APPROVED for d in self._store.list_drafts(claim_id)):
+                raise NotAllowed("The letter is already approved and may have been sent. Finish sending it first")
             if decision is Decision.DENIED:
                 amount = None
             elif not amount:
@@ -199,6 +203,7 @@ class Casework(DeskBase):
                 data["note"] = _text(note, "Tell the handler what to change")
                 self._record(detail.claim, user, "Sent the appeal back to the handler", TimelineKind.APPROVAL, data)
                 return
+            # The old amount must never be reused. `letter_needs` can't tell it from a new one, so it is replaced here.
             changes = {"appeal_outcome": found.outcome, "decision_reason": found.reason}
             if found.outcome is AppealOutcome.OVERTURNED:
                 changes["approved_amount"] = Decimal(str(found.amount))
@@ -213,6 +218,7 @@ class Casework(DeskBase):
     def move(self, claim_id: str, user_id: str, *, to_stage: Stage, reason: str | None = None) -> None:
         """Confirm a move whose needs are met, or go back for more documents."""
         with self._open(claim_id, user_id) as (detail, user):
+            self._check_letter_sent(detail.claim)
             if problems := problems_with(self.context, detail, to_stage, self._now):
                 raise NotAllowed(". ".join(problems))
             back = to_stage is Stage.DOCUMENTS and detail.claim.stage is not Stage.COVERAGE
@@ -274,6 +280,12 @@ class Casework(DeskBase):
                 detail, MoveProposal(to_stage=to_stage, evidence=why, confidence=1), user.user_id,
                 f"{claim_id}:by-{user.user_id}:{uuid4().hex[:12]}", {},
             )
+
+    @staticmethod
+    def _check_letter_sent(claim: Claim) -> None:
+        """Moving on without the letter would leave the claimant with no decision and no appeal window."""
+        if claim.stage is Stage.DECISION and letter_due(claim):
+            raise NotAllowed("Send the decision letter first. The claim then moves on by itself")
 
     def _check_loss_date(self, loss_date: date | None) -> None:
         if loss_date and loss_date > local_date(self._now, self.context.config):

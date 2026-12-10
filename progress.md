@@ -289,6 +289,9 @@ Paused runs are saved in `data/runs.db`. The draft's status in the claims databa
 ### Choices the plan didn't settle
 
 - Until the decision letter is sent, the handler can change the decision. The old letter is withdrawn and a new one is written.
+- Once the letter has every approval, the decision can't change until the letter is sent. If sending fails, the claimant may already have it, so the step offers to try again.
+- A letter that no longer matches the decision, amount, reason or stage is never sent. A claim can't leave stage 8 without its letter.
+- The claimant's own bracketed text, such as "[External]", is left out of the reply's subject, because an email with bracketed text can't be sent.
 - Going back to stage 4 sends nothing by itself, because only the handler knows which documents they want.
 - A draft written before the claim changed stage shows a warning. It isn't withdrawn, because it may still answer a question.
 

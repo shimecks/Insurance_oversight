@@ -103,7 +103,7 @@ export function ClaimStepPanel({ step, userId, stages, handlers, recommendedAmou
             {head(step.waiting_for ?? "Nothing is written yet.")}
             {(step.ready || step.stage === "decision") && (
               <div className="row">
-                {step.ready && <AgentButton claimId={step.claim_id} label="Ask the agent to write it" />}
+                {step.ready && <AgentButton claimId={step.claim_id} label={step.waiting_for ? "Try sending it again" : "Ask the agent to write it"} />}
                 {step.stage === "decision" && extra === null && (
                   <button className="button" onClick={() => setExtra("decision")}>Change the decision</button>
                 )}

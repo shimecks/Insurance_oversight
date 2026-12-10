@@ -41,6 +41,7 @@ from claims.models import (
 )
 from claims.rules.interfaces import ClaimLock
 
+STAGE_JOBS = {JobReason.ACKNOWLEDGEMENT, JobReason.DOCUMENT_REQUEST, JobReason.SUGGESTION, JobReason.LETTER}
 SAVED_TYPES = [Job, Email, EmailFacts, NewItem, SettledItem, OpenItem, StageProposal, Reply]
 
 
@@ -62,8 +63,10 @@ class ClaimDesk(Casework):
     def run(self, job: Job) -> RunState:
         """Wake a claim's agent. Sends what it may, then finishes or pauses for approval. Safe to repeat."""
         with self._hold(job.claim_id):
+            before = self._detail(job.claim_id).claim.stage
             self._send_unsent(job.claim_id)
-            if self._is_finished(job):  # starting over would erase a run that is waiting for approval
+            moved_on = job.reason in STAGE_JOBS and self._detail(job.claim_id).claim.stage is not before
+            if moved_on or self._is_finished(job):  # starting over would erase a run that is waiting for approval
                 return {"job": job, "draft_ids": []}
             self._checkpointer.delete_thread(job.key)  # left over from a failed attempt, or from before a reset
             return self._invoke({"job": job}, job.claim_id, job.key, job.reason.value)
@@ -97,7 +100,7 @@ class ClaimDesk(Casework):
             else:
                 raise NotAllowed(f"This draft is already {draft.status}")
             if approved:
-                self._check_text(draft.body if body is None else body)
+                self._check_text(draft.subject if subject is None else subject, draft.body if body is None else body)
 
             verdict = Verdict(
                 user_id=user_id, approved=approved, note=note, subject=subject, body=body, waiting_on=waiting_on
@@ -114,7 +117,7 @@ class ClaimDesk(Casework):
             claim = detail.claim
             if not any(c.email.casefold() == to_address.strip().casefold() for c in claim.contacts):
                 raise NotAllowed("Pick someone who is on the claim")
-            self._check_text(body)
+            self._check_text(subject, body)
             job = Job(
                 key=f"{claim_id}:{JobReason.HANDLER_EMAIL}:{uuid4().hex[:12]}", claim_id=claim_id, team_id=claim.team_id,
                 reason=JobReason.HANDLER_EMAIL, created_at=self._now,
@@ -162,6 +165,7 @@ class ClaimDesk(Casework):
                     f"Declined the move to {move.to_stage.label}", data=data,
                 )
                 return detail.claim
+            self._check_letter_sent(detail.claim)
             proposal = MoveProposal(to_stage=move.to_stage, evidence=move.evidence, confidence=move.confidence)
             self._move(detail, proposal, user_id, f"{proposal_key}:decided", data)
             return self._detail(claim_id).claim
@@ -220,10 +224,10 @@ class ClaimDesk(Casework):
         return any(e.data.get("run") == job.key and e.data.get("draft_id") in drafts for e in timeline)
 
     @staticmethod
-    def _check_text(body: str) -> None:
+    def _check_text(subject: str, body: str) -> None:
         if not body.strip():
             raise NotAllowed("An email can't be empty")
-        if notes := find_notes(body):
+        if notes := find_notes(f"{subject}\n{body}"):
             raise NotAllowed(f"Take out the text in square brackets first: {notes[0]}")
 
     def _invoke(self, value: dict | Command, claim_id: str, thread_id: str, reason: str) -> RunState:

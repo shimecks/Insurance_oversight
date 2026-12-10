@@ -12,6 +12,7 @@ from claims.models import (
     AppealOutcome,
     Claim,
     ClaimId,
+    DraftStatus,
     Model,
     MoveProposal,
     Role,
@@ -95,8 +96,7 @@ def next_step(context: StepContext, detail: ClaimDetail) -> ClaimStep | None:
             needs = [name for name in ("policy_number", "loss_date") if getattr(claim, name) is None]
             return step("details", needs=needs) if needs else move()
         case Stage.ACKNOWLEDGED if not claim.acknowledged_at:
-            waiting = _has_pending(context, claim)
-            return step("acknowledgement", ready=not waiting, waiting_for=_approval("acknowledgement") if waiting else None)
+            return step("acknowledgement", **_progress(context, claim, "acknowledgement"))
         case Stage.COVERAGE:
             return move() or step("coverage", suggestion=latest_suggestion(detail))
         case Stage.DOCUMENTS if not documents_complete(claim, detail.documents):
@@ -113,8 +113,7 @@ def next_step(context: StepContext, detail: ClaimDetail) -> ClaimStep | None:
         case Stage.DECISION | Stage.FINAL if letter_due(claim):
             if needs := letter_needs(claim):
                 return step("letter_facts", needs=needs)
-            waiting = _has_pending(context, claim, letters=True)
-            return step("letter", ready=not waiting, waiting_for=_approval("letter") if waiting else None)
+            return step("letter", **_progress(context, claim, "letter"))
         case Stage.DECISION if not claim.decision:
             return step("decision")
         case Stage.APPEAL_FILING:
@@ -162,14 +161,15 @@ def _last_refusal(detail: ClaimDetail) -> str | None:
     return event.data.get("note") if event else None
 
 
-def _has_pending(context: StepContext, claim: Claim, *, letters: bool = False) -> bool:
-    """An email to the claimant is waiting for approval."""
+def _progress(context: StepContext, claim: Claim, name: Literal["acknowledgement", "letter"]) -> dict[str, Any]:
+    """How far the email this step needs has got."""
     contact = claimant(claim)
-    return any(
-        d.status in PENDING_DRAFTS and (d.is_letter if letters else contact and d.to_address == contact.email)
-        for d in context.store.list_drafts(claim.claim_id)
-    )
-
-
-def _approval(name: str) -> str:
-    return f"The {name} is written and waiting for approval."
+    found = {
+        d.status for d in context.store.list_drafts(claim.claim_id)
+        if (d.is_letter if name == "letter" else contact and d.to_address == contact.email)
+    }
+    if found & PENDING_DRAFTS:
+        return {"ready": False, "waiting_for": f"The {name} is written and waiting for approval."}
+    if DraftStatus.APPROVED in found:
+        return {"waiting_for": f"The {name} is approved, but sending it didn't finish."}
+    return {}

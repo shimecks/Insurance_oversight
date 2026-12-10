@@ -310,7 +310,9 @@ def save_drafts(state: RunState, runtime: AgentRuntime) -> dict:
         reply = state["reply"]
         appeal = any(r.appeals_decision for _, r in new) and detail.claim.decision is not None
         email_type = EmailType.APPEAL if appeal else _written_type(reply.type)
-        subject = email.subject if email.subject.lower().startswith("re:") else f"Re: {email.subject}"
+        # An email with bracketed text can't be sent, so the claimant's own, such as [External], is left out.
+        subject = split_notes(email.subject)[0] or "Your email"
+        subject = subject if subject.lower().startswith("re:") else f"Re: {subject}"
         body, left_in = split_notes(reply.body)
         route = save(email_type, "reply", subject, body, None, [*reply.notes_for_handler, *left_in])
         for old in pending:

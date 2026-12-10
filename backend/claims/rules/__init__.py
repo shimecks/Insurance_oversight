@@ -14,6 +14,6 @@ __all__ = [
     "ALLOWED_MOVES", "AUTOMATIC_TYPES", "ClaimLock", "Clock", "JobQueue", "MoveNotAllowed", "RulesConfig",
     "SimulatedClock", "SystemClock", "add_business_days", "appeal_filing_due", "appealed_on_time", "assess",
     "business_days_between", "close_claim", "document_reminder_sent", "find_deadlines", "final_outcome",
-    "follow_up_sent", "handler_acted", "is_business_day", "letter_due", "letter_needs", "load_config", "local_date", "move_claim", "response_received",
-    "review_move", "route_email",
+    "follow_up_sent", "handler_acted", "is_business_day", "letter_due", "letter_needs", "load_config",
+    "local_date", "move_claim", "response_received", "review_move", "route_email",
 ]

@@ -37,7 +37,8 @@ export function DraftReview({ item, reviewers, next }: Props) {
   const router = useRouter();
 
   const reviewer = reviewers.find((person) => person.user_id === reviewerId) ?? reviewers[0];
-  const notes = unresolvedNotes(mode === "edit" ? body : draft.body);
+  const shown = mode === "edit" ? { subject, body } : draft;
+  const notes = unresolvedNotes(shown.subject) + unresolvedNotes(shown.body);
   const approveLabel =
     !forManager && draft.route === "handler_then_manager" ? "Approve and pass to the manager" : "Approve and send";
 

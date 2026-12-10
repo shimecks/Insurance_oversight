@@ -4,16 +4,19 @@ import pytest
 
 from claims.agent import email_job, find_claim_id
 from claims.agent.stage_work import next_job
+from claims.agent.workflow import record
 from claims.approvals import (
     ClaimBusy,
     ClaimDesk,
     DeskContext,
     NotAllowed,
     SimulatedMailer,
+    next_step,
     open_checkpointer,
     read_queue,
 )
 from claims.approvals.queues import open_move
+from claims.approvals.send import send_draft
 from claims.data import TEAM_ID
 from claims.models import (
     Decision,
@@ -293,3 +296,101 @@ def test_a_move_the_rules_forbid_cannot_be_confirmed(desk, context):
             context.store.save_document(document.evolve(verification="rejected", verification_set_by="x"))
     with pytest.raises(MoveNotAllowed):
         desk.decide_move(claim_id, move.proposal_key, detail.claim.handler_id, approved=True)
+
+
+# The official letter must match the decision
+
+
+@pytest.fixture
+def stuck_letter(desk, manager, monkeypatch):
+    """A fully approved letter for $700 that the mailer failed to send."""
+    claim_id = "CLM-2026-00010"
+    handler = handler_of(desk, claim_id)
+
+    def start(decision=Decision.APPROVED, reason=None, amount=700):
+        desk.record_decision(claim_id, handler, decision=decision, reason=reason, amount=amount)
+        [draft_id] = desk.run(next_job(desk.context, claim_id))["draft_ids"]
+        with monkeypatch.context() as broken:
+            broken.setattr(SimulatedMailer, "send", lambda self, email: (_ for _ in ()).throw(ConnectionError("down")))
+            with pytest.raises(ConnectionError):
+                desk.decide(draft_id, handler, approved=True)
+                desk.decide(draft_id, manager, approved=True)
+        assert desk.context.store.get_draft(draft_id).status is DraftStatus.APPROVED
+        return claim_id, handler, draft_id
+
+    return start
+
+
+def test_a_decision_cant_change_while_its_letter_may_be_on_its_way(desk, stuck_letter):
+    claim_id, handler, draft_id = stuck_letter()
+    with pytest.raises(NotAllowed, match="already approved"):
+        desk.record_decision(claim_id, handler, decision=Decision.APPROVED, amount=500)
+    step = next_step(desk.context, desk.context.store.get_claim(claim_id))
+    assert (step.kind, step.ready) == ("letter", True) and "didn't finish" in step.waiting_for
+
+    letters = len(desk.context.store.list_drafts(claim_id))
+    desk.run(next_job(desk.context, claim_id, again=True))
+    claim = desk.context.store.get_claim(claim_id).claim
+    assert (claim.approved_amount, claim.stage) == (700, Stage.FINAL) and claim.decision_letter_sent_at
+    assert [e.email_id for e in sent(desk, claim_id)] == [f"SENT:{draft_id}"]
+    assert len(desk.context.store.list_drafts(claim_id)) == letters  # the final letter is a job of its own
+
+
+@pytest.mark.parametrize(("first", "then"), [
+    ({}, {"approved_amount": 500}),
+    ({"decision": Decision.DENIED, "reason": "Older damage.", "amount": None},
+     {"decision": Decision.APPROVED, "approved_amount": 500}),
+])
+def test_an_old_letter_is_never_sent_after_the_decision_changed(desk, stuck_letter, first, then):
+    """Even if the claim changed some other way than through the desk."""
+    claim_id, handler, draft_id = stuck_letter(**first)
+    claim = desk.context.store.get_claim(claim_id).claim.evolve(**then)
+    record(
+        desk.context, claim, f"{claim_id}:changed", desk.context.clock.now(), TimelineKind.APPROVAL, handler, "Changed",
+        changed=claim, data={"letter_facts": True},
+    )
+    desk.run(next_job(desk.context, claim_id))
+    assert sent(desk, claim_id) == []
+    assert desk.context.store.get_draft(draft_id).status is DraftStatus.OUTDATED
+    claim = desk.context.store.get_claim(claim_id).claim
+    assert (claim.stage, claim.decision_letter_sent_at) == (Stage.DECISION, None)
+
+
+def test_a_claim_cant_leave_stage_8_without_its_letter(desk):
+    claim_id = "CLM-2026-00010"
+    handler = handler_of(desk, claim_id)
+    desk.record_decision(claim_id, handler, decision=Decision.DENIED, reason="Older damage.")
+    with pytest.raises(NotAllowed, match="Send the decision letter first"):
+        desk.move(claim_id, handler, to_stage=Stage.APPEAL_FILING)
+
+
+# Text in square brackets
+
+
+def test_notes_in_the_subject_are_refused_too(desk):
+    desk.context.llm.reply = {"type": "other", "body": "Hello."}
+    claim_id, drafts = run(desk, "EML-90011", **QUESTION)
+    handler, draft = handler_of(desk, claim_id), drafts[EmailType.OTHER]
+    with pytest.raises(NotAllowed, match="square brackets"):
+        desk.decide(draft.draft_id, handler, approved=True, subject="Your claim [Handler: check")
+    to = desk.context.store.get_claim(claim_id).claim.contacts[0].email
+    with pytest.raises(NotAllowed, match="square brackets"):
+        desk.write_email(claim_id, handler, to_address=to, subject="[add a subject]", body="Hello.")
+
+    desk.context.store.save_draft(draft.evolve(  # the last guard, just before sending
+        subject="Your claim [Handler: check", status=DraftStatus.APPROVED, handler_approved_by=handler,
+    ))
+    assert send_draft(desk.context, desk.context.mailer, draft.draft_id).status is DraftStatus.AWAITING_HANDLER
+
+
+def test_brackets_in_the_claimants_subject_are_left_out_of_the_reply(desk):
+    store = desk.context.store
+    email = next(e for e in store.list_new_emails() if e.email_id == "EML-90011")
+    claim_id = find_claim_id(email)
+    changed = email.evolve(email_id="EML-X1", subject=f"[External] Any news? [{claim_id}]")
+    store.add_email(changed, is_new=True)
+    desk.context.llm.reply = {"type": "other", "body": "Hello."}
+    _, drafts = run(desk, "EML-X1", **QUESTION)
+    draft = drafts[EmailType.OTHER]
+    assert draft.subject == f"Re: Any news? [{claim_id}]"
+    assert desk.decide(draft.draft_id, handler_of(desk, claim_id), approved=True).status is DraftStatus.SENT

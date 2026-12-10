@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Protocol
 
 from claims.agent.notes import find_notes
-from claims.agent.stage_work import claimant
+from claims.agent.stage_work import claimant, is_current_letter
 from claims.agent.workflow import AGENT, PENDING_DRAFTS, AgentContext, drafted_key, record
 from claims.data import ClaimDetail, ClaimStore
 from claims.models import (
@@ -79,11 +79,12 @@ def send_draft(context: AgentContext, mailer: Mailer, draft_id: str) -> EmailDra
         return draft  # already sent, or replaced by a newer draft
     detail = store.get_claim(draft.claim_id)
     route = needed_route(context, detail, draft)
-    if route is EmailRoute.DO_NOT_SEND:
+    if route is EmailRoute.DO_NOT_SEND or (draft.is_letter and not is_current_letter(detail, draft)):
         draft = draft.evolve(status=DraftStatus.OUTDATED)
         store.save_draft(draft)
         return draft
-    if draft.handler_approved_by and find_notes(draft.body):  # checked when it was approved, so this is a last guard
+    # Checked when it was approved, so this is a last guard.
+    if draft.handler_approved_by and find_notes(f"{draft.subject}\n{draft.body}"):
         draft = draft.evolve(status=DraftStatus.AWAITING_HANDLER, handler_approved_by=None, manager_approved_by=None)
         store.save_draft(draft)
         return draft
@@ -181,9 +182,9 @@ def _move_on(context: AgentContext, draft: EmailDraft, actor: str, now: datetime
         return
     if claim.stage is Stage.ACKNOWLEDGED:
         to_stage, why, waiting_on = Stage.COVERAGE, "A handler is assigned and the claim was acknowledged.", WaitingOn.HANDLER
-    elif claim.stage is Stage.DECISION and draft.is_letter and claim.decision is Decision.APPROVED:
+    elif claim.stage is Stage.DECISION and claim.decision_letter_sent_at and claim.decision is Decision.APPROVED:
         to_stage, why, waiting_on = Stage.FINAL, "The claim was approved and the letter was sent.", WaitingOn.HANDLER
-    elif claim.stage is Stage.DECISION and draft.is_letter:
+    elif claim.stage is Stage.DECISION and claim.decision_letter_sent_at:
         to_stage, why, waiting_on = Stage.APPEAL_FILING, "The decision letter was sent.", WaitingOn.CLAIMANT
     else:
         return

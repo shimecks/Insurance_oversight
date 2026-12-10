@@ -23,6 +23,7 @@ from claims.agent.workflow import (
     _document_facts,
     _gather,
     _load,
+    drafted_key,
     make_draft,
     record,
     save_draft,
@@ -65,10 +66,7 @@ def next_job(context: AgentContext, claim_id: str, *, again: bool = False) -> Jo
     claim = detail.claim
     if claim.closed_at or (reason := _work_for(detail)) is None:
         return None
-    # Counts, not times, because the demo's clock stands still while several things happen.
-    moves = sum(e.kind is TimelineKind.STAGE_MOVED for e in detail.timeline)
-    decisions = sum("letter_facts" in e.data for e in detail.timeline) if reason is JobReason.LETTER else 0
-    base = f"{claim_id}:{reason}:{claim.stage}:{moves}.{decisions}:"
+    base = _key_base(detail, reason)
     tries = len({run for e in detail.timeline if (run := str(e.data.get("run", ""))).startswith(base)})
     if tries and not again:
         return None
@@ -76,6 +74,20 @@ def next_job(context: AgentContext, claim_id: str, *, again: bool = False) -> Jo
         key=f"{base}{tries + 1}", claim_id=claim_id, team_id=claim.team_id, reason=reason,
         created_at=context.clock.now(),
     )
+
+
+def _key_base(detail: ClaimDetail, reason: JobReason) -> str:
+    """The same until the claim changes stage, or for a letter, until what it must say changes."""
+    # Counts, not times, because the demo's clock stands still while several things happen.
+    moves = sum(e.kind is TimelineKind.STAGE_MOVED for e in detail.timeline)
+    decisions = sum("letter_facts" in e.data for e in detail.timeline) if reason is JobReason.LETTER else 0
+    return f"{detail.claim.claim_id}:{reason}:{detail.claim.stage}:{moves}.{decisions}:"
+
+
+def is_current_letter(detail: ClaimDetail, draft: EmailDraft) -> bool:
+    """False once the decision, the amount, the reason or the stage has changed since this letter was written."""
+    run = next((e.data["run"] for e in detail.timeline if e.key == drafted_key(draft.draft_id)), "")
+    return draft.type is letter_due(detail.claim) and run.startswith(_key_base(detail, JobReason.LETTER))
 
 
 def _work_for(detail: ClaimDetail) -> JobReason | None:
