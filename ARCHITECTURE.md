@@ -1,0 +1,252 @@
+# Claims Oversight: Architecture Plan
+
+Helps a claims manager see whether five auto-claims handlers are on top of every claim. The system reads claim emails, tracks each claim through 10 stages, flags claims that have gone quiet, sends routine receipts and follow-ups, and drafts sensitive emails for approval.
+
+Status: plan, nothing built yet. Local demo first, then a pilot for a real team. All data is synthetic.
+
+## Decisions
+
+| Topic | Decision |
+|---|---|
+| Claim types | Auto only |
+| Scale | 1,500 new claims a day across many teams. Demo and first pilot cover one team: one manager, five handlers. |
+| Agent design | A dispatcher with no LLM runs a swarm of identical claim agents in parallel, one per claim. An agent sleeps until code wakes it, and its context is stored under the claim ID. Each agent is a fixed LangGraph workflow with three LLM steps. |
+| Stage moves | AI proposes. Handler confirms moves into stages 8, 9 and 10. Others are automatic at high confidence. |
+| Email sending | Receipts, document reminders and no-response follow-ups send automatically. Everything else needs the handler. Denials and appeal replies also need the manager. |
+| Waiting on claimant | Same limit as the stage. No contact by then flags the claim, and the agent sends a follow-up. |
+| Appeal | 60 calendar days to file, then 60 calendar days to resolve |
+| Alerts | Handler when stale. Manager whenever a handler lets a follow-up sit for 2 business days. |
+| Alerts in stage 9 | Manager is not alerted before the appeal deadline |
+| Partial approvals | Can be appealed, so they follow the denial path |
+| Documents | All PDFs in real life. The client's existing system extracts them, so the demo uses JSON in place of its output. |
+| LLM | Claude, with the model set in config |
+
+## Stages
+
+Limits live in config and are placeholders, not regulatory advice. The client must check them against state claim-handling rules before the pilot.
+
+| # | Stage | Follow-up limit | Needed to leave the stage |
+|---|---|---|---|
+| 1 | Submitted | 3 business days | Claim ID, policy number, loss date |
+| 2 | Acknowledged and assigned | 3 business days | Handler assigned, acknowledgement sent |
+| 3 | Coverage verification | 3 business days | Policy active on loss date, coverage confirmed |
+| 4 | Document collection | 5 business days | Required documents received |
+| 5 | Investigation | 7 business days | Liability finding recorded |
+| 6 | Damage assessment | 10 business days | Estimate or appraisal received |
+| 7 | Evaluation and reserve | 10 business days | Recommended amount recorded |
+| 8 | Initial decision | 14 business days | Approved, partially approved or denied, confirmed by handler |
+| 9a | Appeal: filing window | 60-calendar-day deadline | Appeal filed, or window expires |
+| 9b | Appeal: resolution | 60-calendar-day deadline, plus 14-business-day follow-up | Decision upheld or overturned |
+| 10 | Final approval or denial | 14 business days | Final letter sent, then closed |
+
+Allowed moves:
+
+- Forward one stage at a time.
+- Back to stage 4 from 5, 6 or 7 when more documents are needed.
+- From 8: approved goes to 10. Denied or partially approved goes to 9a.
+- From 9a: an appeal goes to 9b. An expired window goes to 10, and the stage 8 decision becomes final.
+- From 9b: always to 10.
+
+## Stale engine
+
+Plain code with no LLM, so every flag can be explained and tested.
+
+Each claim stores `waiting_on` (handler, claimant or third party) and `clock_started_at`. The clock restarts only when:
+
+1. The claim enters a new stage.
+2. The handler takes meaningful action: an approved email is sent, or a substantive note is logged.
+3. The agent sends an automatic follow-up while the claim is waiting on the claimant or a third party.
+4. The party we are waiting on responds. `waiting_on` then becomes handler.
+
+An email that arrives while the claim is already waiting on the handler does **not** restart the clock. Neither does an automatic receipt. Otherwise a neglected claim would look healthy.
+
+| Status | When | Effect |
+|---|---|---|
+| On track | Under 75% of limit | None |
+| Due soon | 75% of limit | Dashboard color only |
+| Stale, waiting on claimant or third party | Limit passed | Agent sends a follow-up automatically |
+| Stale, waiting on handler | Limit passed | Handler alerted, next email drafted |
+| Escalated | Task sits with the handler for 2 business days | Manager alerted, except in stage 9 |
+
+Extra rules:
+
+- After 3 unanswered automatic follow-ups, the agent stops and gives the handler a task, such as calling the claimant. The usual 2-day manager alert applies. Otherwise the agent could email a silent claimant for months with no person noticing.
+- Stage 9a has no stale clock, because we don't chase claimants to file an appeal.
+- Appeal deadlines are separate from the stale clock and never reset. Stage 9b warns the handler 14 and 5 days before the deadline. The manager is alerted only if the deadline is missed, though overdue claims still show on the dashboard.
+- Business days skip weekends and a configurable holiday list.
+
+## Email approval
+
+| Email | Who approves |
+|---|---|
+| Receipt for an email or document | Nobody, sends automatically |
+| Reminder for a missing document | Nobody, sends automatically |
+| Follow-up after no response | Nobody, sends automatically |
+| Anything about coverage, fault, amounts, injuries, complaints or lawyers | Handler |
+| Approval or payment | Handler |
+| Denial, partial approval, any appeal email | Handler, then manager |
+| Anything else, or anything the system is unsure about | Handler |
+
+Code decides who approves, not the LLM. An email sends automatically only when all of these are true:
+
+- It is one of the three automatic types and uses an approved template. The LLM fills in only checked details, such as the name and missing documents.
+- The incoming email raises nothing sensitive. If it does, a plain receipt can still go out, but the reply goes to the handler.
+- The claim is not in stage 8, 9 or 10.
+- The recipient is already a verified contact on the claim.
+
+Limits: no replies to out-of-office or other automated emails, at most one receipt per claim per day, and an off switch for each team. Every automatic email is recorded in the timeline.
+
+## Swarm
+
+Claims are worked in parallel using the dispatcher pattern from Ed Donner's [Week 2 Day 4 lab](https://github.com/ed-donner/undercover/blob/f29133865bad645386eed3a8c20bec6ac8f27b75/labs/week2day4.ipynb).
+
+```
+                        +-> claim agent: CLM-00012 --+
+new emails  -> group by +-> claim agent: CLM-00041 --+-> run summary
+stale claims   claim    +-> claim agent: CLM-00077 --+
+                        +-> ... up to max_concurrency
+```
+
+The dispatcher is a small LangGraph graph with no LLM. It lists the claims that need work and uses `Send` to start one claim agent for each. `max_concurrency` caps how many run at once: 5 by default, 25 as a test setting.
+
+Rules that keep parallel work safe:
+
+- **One agent per claim.** A claim's new emails go to the same agent, in order. Two agents never update one claim at once, even across overlapping runs.
+- **Each claim agent has its own thread.** The dispatcher only starts agents and never waits for approvals. On a shared thread, one draft awaiting approval would pause the whole run. The lab makes the same point about its production version.
+- **Retries are safe.** A `RetryPolicy` handles rate limits and timeouts. Emails, stage moves and sends each have a unique key, so a retry can't apply one twice.
+- **One failure doesn't stop the run.** A claim that still fails after its retries goes to human review.
+
+The stale engine needs no swarm. It checks every claim in one quick pass, and only newly stale claims go to agents.
+
+The swarm improves speed, not accuracy. Its ceiling is set by the LLM provider's rate limits and the database's connections.
+
+### Agent lifecycle
+
+One claim has one agent for its whole life, which can be 8 months. The agent is not a running program. Code wakes it when an email with its claim ID arrives or its claim goes stale. A worker loads that claim's context, does the work, saves and stops. A sleeping agent costs only storage.
+
+### Growing to enterprise scale
+
+At 1,500 new claims a day there could be up to about 260,000 open claims if every claim takes 8 months, and far fewer if most close sooner. With an assumed 30 wake-ups per claim at 20 seconds each, that is about 45,000 wake-ups a day, or about 30 agents awake at once over an 8-hour day. Both inputs must be measured.
+
+| Part | Demo | Enterprise |
+|---|---|---|
+| Starting agents | LangGraph dispatcher in one program | Durable job queue with many workers |
+| One agent per claim | Lock within one program | Database lock per claim |
+| Rate limits | Retries | Shared limit across workers, urgent claims first |
+| Saved agent state | Kept | Cleaned up after each run, audit trail kept |
+| Access | One team | Every claim has a team, and managers see only their own |
+
+The job queue and claim lock sit behind interfaces from step 1, and every claim has a `team_id`, so growth does not require rewriting the agent.
+
+## Claim agent workflow
+
+```
+EMAIL RUN
+ new emails
+  -> match claim ID (code) -------- no match --> human review queue
+  -> DISPATCHER: one claim agent per claim, in parallel
+  -> load claim brief + documents (code)
+  -> understand email (LLM 1): facts, intent, who acts next
+  -> propose stage (LLM 2): stage, evidence, confidence
+  -> validate (code): allowed move? exit needs met? confidence high enough?
+       -> automatic | handler confirms | human review
+  -> update claim, timeline, clock, brief (code)
+  -> draft reply (LLM 3)
+  -> email approval rules (code)
+       routine   -> send
+       sensitive -> PAUSE: handler approves, edits or rejects
+                 -> PAUSE: manager approves (denials, partial approvals, appeals)
+                 -> send
+  -> save and sleep
+
+DAILY RUN
+ clock tick -> stale engine (code) -> newly stale? -> DISPATCHER -> LLM 3 writes follow-up -> same approval rules
+```
+
+Safeguards:
+
+- **Automatic moves need high confidence and met exit needs.** LLM confidence alone isn't reliable.
+- **Email text is untrusted.** LLM steps return structured proposals and have no tools, so an email can't instruct the system to approve a claim.
+- **New email during a pending draft** marks that draft outdated and creates a fresh one.
+
+### When to add specialist agents
+
+Add a router with specialist subgraphs if injury or property claims join, or if tests show one prompt can't handle different stages well. The stages, stale engine and approvals would stay the same.
+
+## Memory
+
+| Layer | Holds | Where |
+|---|---|---|
+| Claim record | Stage, handler, clocks, `waiting_on`. Source of truth. | Database |
+| Timeline | Every email, document, stage move, alert and approval. Append-only audit trail. | Database |
+| Claim brief | Short rolling summary, rebuilt from the timeline if wrong | Database |
+| Paused runs | Workflow state while awaiting approval | LangGraph checkpointer |
+| Shared knowledge | Handler tone, templates | LangGraph Store |
+
+The LangGraph `thread_id` is `claim_id:run_id`, one thread per claim per dispatcher run. With a single permanent thread per claim, a new email could collide with a draft still awaiting approval. Continuity comes from the claim record, timeline and brief, which load at the start of every run.
+
+## Synthetic data
+
+- 5 handlers with different habits, such as prompt, overloaded, and slow on appeals
+- About 40 claims across all stages, with email threads
+- One JSON file per document, shaped like the client's extraction output:
+
+```json
+{
+  "document_id": "DOC-00192",
+  "claim_id": "CLM-2026-00041",
+  "type": "repair_estimate",
+  "source_file": "estimate_00041.pdf",
+  "received_at": "2026-11-18T14:05:00Z",
+  "fields": { "total": { "value": 4820.50, "confidence": 0.97 } },
+  "text": "..."
+}
+```
+
+Each test email carries the expected claim, stage and next actor, so accuracy can be measured. Planted problem cases: missing claim ID, "any update?" emails on a neglected claim, conflicting documents, a claimant who never replies, an out-of-office reply, a routine-looking email that mentions a lawyer, an appeal on day 59 and one on day 61, and an email that tries to instruct the AI.
+
+## Dashboard
+
+- **Pipeline:** a column per stage, with claims colored by status. Click one for its timeline, brief, documents and the reason it was flagged.
+- **Handlers:** open claims, stale count and average response time.
+- **Approvals:** sensitive drafts awaiting the handler or manager, with edit, approve and reject.
+- **Sent automatically:** every email the agents sent alone, so the manager can spot-check them.
+- **Swarm:** a timeline of claim agents running side by side, with time, cost and failures. Compare 1, 5 and 25 at once.
+- **Simulator:** advance the clock, inject an email, change limits, and watch each workflow step with its inputs and outputs.
+
+The demo uses a role switcher in place of login.
+
+## Stack and path to pilot
+
+Python, LangGraph and FastAPI for the backend; Next.js for the dashboard. These parts sit behind interfaces so they can be swapped:
+
+| Part | Demo | Pilot |
+|---|---|---|
+| Inbox | Synthetic emails | Outlook through Microsoft Graph |
+| Documents | JSON files | Client's extraction system |
+| Database and checkpointer | SQLite | Postgres |
+| Clock | Simulated | Real time with a daily job |
+| Users | Role switcher | Company sign-in with roles |
+
+Before real data is used, the pilot also needs a privacy and retention review, encryption, access logging, and approval to send claim data to the LLM provider.
+
+## Seven build steps
+
+| Step | Build | Done when |
+|---|---|---|
+| 1. Claim rules | Stages, allowed moves, stale engine, email approval rules, simulated clock, job queue and claim lock interfaces | Tests pass for every limit, holidays, the 2-day manager alert, both appeal windows and every email approval rule |
+| 2. Synthetic data | Database, 5 handlers, about 40 claims, emails, JSON documents, expected answers | One command loads a repeatable dataset that includes every planted case |
+| 3. Dashboard | Pipeline, handler view, simulator clock | Manager can advance time and see claims go stale and escalate |
+| 4. Claim agent | The three LLM steps and claim memory, one claim at a time | An injected email updates the right claim and produces a draft |
+| 5. Sending and approvals | Automatic routine emails, pause and resume, handler and manager queues, simulated send | Receipts send alone, a sensitive draft survives a restart, and a denial can't send without both approvals |
+| 6. Swarm | Dispatcher, retries, concurrency cap, swarm view | 25 claims run in parallel, a paused claim doesn't block others, no claim is updated twice, and a 5,000-claim load test passes with the stand-in agent |
+| 7. Evaluation and pilot plan | Accuracy, cost and speed at 1, 5 and 25 agents; Outlook, Postgres, sign-in and compliance scope | Results are reported against the expected answers, and the pilot scope is ready for the client |
+
+Steps 1 to 3 need no LLM or API key. Step 6 starts with a stand-in agent that makes no LLM calls, so parallel behavior is tested before it costs anything.
+
+## Assumptions to confirm
+
+1. The agent stops after 3 unanswered automatic follow-ups and gives the handler a task.
+2. The manager's 2 days are business days, counted from when the handler's task is due.
+3. In stage 9, the manager gets no alerts until the 60-day resolution deadline is missed, even if a task sits for 2 days.
+4. Every email in stages 8, 9 and 10 needs approval, including receipts.

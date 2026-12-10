@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+.claude/worktrees/
+.claude/settings.local.json
+__pycache__/
+.venv/
+.pytest_cache/
+*.db
+*.db-*
+node_modules/
+.next/
