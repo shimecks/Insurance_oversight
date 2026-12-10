@@ -17,7 +17,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["httpx", "pytest"]
+dev = ["httpx", "jsonschema", "pytest"]
 
 [build-system]
 requires = ["hatchling"]
