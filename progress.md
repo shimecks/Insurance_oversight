@@ -4,7 +4,7 @@ Each session records its work under its step number from `ARCHITECTURE.md`.
 
 ## Step 1. Claim rules and shared models
 
-**Status:** built and committed on `worktree-claim-rules`, not merged into `main`. All 306 tests pass, including the merged `policy-docs` work (December 9, 2026).
+**Status:** built on `worktree-claim-rules` and merged into `main`. All 306 tests pass, including the merged `policy-docs` work (December 9, 2026).
 
 ### What was built
 
@@ -94,7 +94,7 @@ The job queue and claim lock are interfaces only. Step 6 writes the working vers
 
 ## Step 3. Dashboard and its API
 
-**Status:** built and committed on `worktree-dashboard`, not merged into `main`. All 439 backend tests pass, including the merged work from steps 1, 2 and 4 (December 10, 2026). The dashboard passes its lint and type checks, but has no automated tests of its own. Its pages were checked by hand in Chrome.
+**Status:** built on `worktree-dashboard` and merged into `main`. All 439 backend tests pass, including the merged work from steps 1, 2 and 4 (December 10, 2026). The dashboard passes its lint and type checks, but has no automated tests of its own. Its pages were checked by hand in Chrome.
 
 **Done when:** "Manager can advance time and see claims go stale and escalate." A test checks this on the demo dataset: advancing 14 days takes at least three claims from on track to due soon, stale and escalated, with the manager alert on each timeline.
 
@@ -139,7 +139,7 @@ For later steps:
 
 ## Step 4. Claim agent
 
-**Status:** built and committed on `worktree-claim-agent`, which includes steps 1 to 3. Not merged into `main`. All 435 backend tests pass (December 9, 2026). The Agent activity panel still needs its endpoint and page, which `dashboard` is adding.
+**Status:** built and committed on `worktree-claim-agent`, which includes steps 1 to 3, and merged into `main`. All 435 backend tests pass (December 9, 2026). The Agent activity panel still needs its endpoint and page, which `dashboard` is adding.
 
 ### What was built
 
@@ -189,7 +189,7 @@ The instructions were adjusted using these same emails, so this is not a fair ac
 
 ## Step 5. Sending and approvals
 
-**Status:** built and committed on `worktree-claim-agent`, not merged into `main`. All 453 backend tests pass (December 10, 2026). The approval pages in the dashboard aren't built yet.
+**Status:** built on `worktree-claim-agent` and merged into `main`. All 453 backend tests pass (December 10, 2026). The approval pages in the dashboard aren't built yet.
 
 **Done when:** "Receipts send alone, a sensitive draft survives a restart, and a denial can't send without both approvals." Tests check all three. One sensitive email was also run with the real LLM, paused and then approved.
 
