@@ -1,19 +1,20 @@
 """Gathers the facts the claim agent needs to answer a claimant's question."""
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable
 
 from langchain_core.vectorstores import InMemoryVectorStore
 
 from claims.knowledge.checklist import check_documents, load_requirements
 from claims.knowledge.chunks import load_chunks
+from claims.knowledge.context import document_context
 from claims.knowledge.search import search
+from claims.models import Claim, Document
 
 
-def gather_facts(
-    store: InMemoryVectorStore, question: str, circumstances: Iterable[str], documents: Iterable[Mapping]
-) -> dict:
+def gather_facts(store: InMemoryVectorStore, question: str, claim: Claim, documents: Iterable[Document]) -> dict:
     """Code decides what is still needed. Search only adds policy text that explains it."""
-    status = check_documents(circumstances, documents)
+    documents = list(documents)
+    status = check_documents(claim.circumstances, documents)
     names = {kind: rule["name"] for kind, rule in load_requirements()["documents"].items()}
     instructions = {
         c.metadata["section"]: c.page_content
@@ -29,5 +30,6 @@ def gather_facts(
         "resend": describe(status["rejected"]),
         "being_checked": [names[k] for k in status["pending"]],
         "accepted": [names[k] for k in status["verified"]],
+        "documents": document_context(claim, documents).model_dump(mode="json"),
         "passages": search(store, question),
     }

@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 import pytest
 import yaml
 from langchain_core.embeddings import DeterministicFakeEmbedding
@@ -7,6 +9,9 @@ from claims.knowledge.answer import gather_facts
 from claims.knowledge.checklist import check_documents, load_requirements, required_documents
 from claims.knowledge.chunks import POLICIES_DIR, load_chunks
 from claims.knowledge.search import build_index, load_index, search
+from claims.models import Claim, Document
+
+NOW = datetime(2026, 12, 9, 15, tzinfo=UTC)
 
 
 @pytest.fixture
@@ -16,7 +21,10 @@ def embeddings(tmp_path, monkeypatch):
 
 
 def doc(kind, verification="verified"):
-    return {"type": kind, "verification": verification}
+    return Document(
+        document_id=f"DOC-{kind}-{verification}", claim_id="CLM-2026-00041", type=kind, source_file="a.pdf",
+        received_at=NOW, verification=verification, verification_set_by="system",
+    )
 
 
 def test_every_claim_needs_the_basics():
@@ -65,11 +73,9 @@ def test_a_new_copy_being_checked_wins_over_a_rejected_one():
     assert check_documents([], documents)["pending"] == ["claim_form"]
 
 
-def test_unknown_values_are_errors():
+def test_unknown_circumstances_are_errors():
     with pytest.raises(ValueError, match="circumstances"):
         required_documents(["colision"])
-    with pytest.raises(ValueError, match="verification"):
-        check_documents([], [doc("claim_form", "ok")])
 
 
 def test_checklist_and_policy_describe_the_same_documents():
@@ -129,7 +135,12 @@ def test_changed_policies_need_a_new_index(embeddings, monkeypatch):
 def test_facts_ask_only_for_what_is_still_needed(embeddings):
     store = build_index(embeddings)
     documents = [doc("claim_form"), doc("drivers_license", "pending"), doc("police_report", "rejected")]
-    facts = gather_facts(store, "Which forms do you still need?", ["collision"], documents)
+    claim = Claim(
+        claim_id="CLM-2026-00041", team_id="team-1", policyholder_name="Sam Lee", circumstances={"collision"},
+        stage_entered_at=NOW, clock_started_at=NOW,
+    )
+    facts = gather_facts(store, "Which forms do you still need?", claim, iter(documents))
+    assert [d["type"] for d in facts["documents"]["verified"]] == ["claim_form"]
     assert [d["type"] for d in facts["send"]] == ["damage_photos", "repair_estimate"]
     assert [d["type"] for d in facts["resend"]] == ["police_report"]
     assert facts["being_checked"] == ["Driver's license"]

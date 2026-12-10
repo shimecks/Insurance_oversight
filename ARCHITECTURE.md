@@ -209,6 +209,15 @@ Code sets `verification`, with no LLM. A document is verified only when both che
 
 Any other document stays pending and goes to the handler, who verifies or rejects it. Code never rejects a document.
 
+### Document facts for the agent
+
+Each document type has a strict JSON schema, built from the field list in `required_documents.yaml`. Every time a claim agent wakes, `document_context` gives it:
+
+- **Verified documents:** their facts as typed values that match the schema, sent together with that schema. A value that can't be read is null, never a guess.
+- **Other documents:** only the type, status and reason. Their values are left out, so the agent can't repeat details nobody has verified.
+
+Step 4 runs `check_document` when a document arrives and loads `document_context` with the claim brief. A document sent as verified needs a record of who verified it.
+
 ## Tracing
 
 Every claim agent run sends one trace to Langfuse Cloud, with the claim ID as the Langfuse session. A trace shows each LLM step, the policy passages found, tokens, cost, time and errors. If Langfuse is down, the claim still gets processed.

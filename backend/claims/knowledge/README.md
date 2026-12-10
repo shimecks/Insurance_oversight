@@ -10,6 +10,16 @@ The policy documents the claim agent uses to answer claimants, and the code that
 2. `search.py` finds policy passages that match the claimant's question.
 3. `answer.py` combines both. The claim agent (step 4) writes the email from that.
 
+## Document check and facts
+
+1. `schemas.py` builds a JSON schema for each document type from `required_documents.yaml`.
+2. `verify.py` marks a document verified, or pending with the reasons. It never rejects one or changes a person's decision.
+3. `context.py` gives the agent the facts from verified documents, with their schemas. Unverified documents appear without their values.
+
+To change what a document must contain, edit `required_documents.yaml`. The schema, check and context all follow it.
+
+## Approval setting
+
 Each policy has an `approval` setting. `handler` marks sensitive topics such as coverage, amounts and appeals. The email approval rules still make the final decision about sending.
 
 ## Commands

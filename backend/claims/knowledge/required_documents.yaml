@@ -16,7 +16,7 @@ circumstances:
   - towing_or_storage
 
 # How the document check uses `fields`:
-# - Every listed field must be present with enough confidence.
+# - Every listed field must be present, have the right type and have enough confidence.
 # - A field named in `claim_facts` must equal that fact on the claim.
 # - `signature` and `notarized` must be true.
 # - `dates` gives the rule for any other date.
@@ -35,6 +35,15 @@ claim_facts:
 date_rules:
   - on_or_after_loss
   - on_or_after_received
+
+# JSON type of each field. Any field not listed here is text. schemas.py turns these into a
+# JSON schema per document type, and a value of the wrong type is never treated as a fact.
+field_types:
+  date: [loss_date, signed_date, expiry_date, estimate_date, service_date, absence_start]  # YYYY-MM-DD
+  amount: [parts, labor, paint, tax, total, charge, amount]  # US dollars, as a number
+  count: [photo_count, odometer, mileage, key_count]  # whole number
+  yes_no: [signature, notarized]  # true or false
+  list: [people_involved, key_holders, owner_names, medical_providers]  # list of text
 
 documents:
   claim_form:
