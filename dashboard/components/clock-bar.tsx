@@ -1,28 +1,18 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState } from "react";
 
-import { moveClock, type ClockState } from "@/app/actions";
-import { formatDay, formatLongDay, plural, STATUS_LABEL } from "@/lib/format";
-import type { Change } from "@/lib/types";
+import { moveClock, type UpdateState } from "@/app/actions";
+import { formatLongDay } from "@/lib/format";
 
-const START: ClockState = { result: null, error: null };
+import { Changes } from "./changes";
 
-function summarize(changes: Change[]): string {
-  const count = (status: string) => changes.filter((change) => change.status === status).length;
-  const parts = [
-    count("due_soon") && `${count("due_soon")} now due soon`,
-    count("stale") && `${count("stale")} went stale`,
-    count("escalated") && `${count("escalated")} escalated`,
-  ].filter(Boolean);
-  return parts.length ? parts.join(", ") : "No claim changed status";
-}
+const START: UpdateState = { result: null, error: null };
 
-/** `handlerName` limits the summary to one handler's claims. */
-export function ClockBar({ now, handlerName }: { now: string; handlerName: string | null }) {
+/** `handlerId` limits the summary to one handler's claims. */
+export function ClockBar({ now, handlerId }: { now: string; handlerId: string | null }) {
   const [state, action, pending] = useActionState(moveClock, START);
-  const changes = state.result?.changes.filter((c) => !handlerName || c.handler_name === handlerName);
+  const changes = state.result?.changes.filter((change) => !handlerId || change.handler_id === handlerId);
 
   return (
     <section className="clock" aria-label="Simulated clock">
@@ -38,24 +28,7 @@ export function ClockBar({ now, handlerName }: { now: string; handlerName: strin
       <div role="status" className="clock-result">
         {pending && <p>Updating claims…</p>}
         {!pending && state.error && <p className="error">{state.error}</p>}
-        {!pending && changes && changes.length === 0 && <p>{summarize(changes)}</p>}
-        {!pending && changes && changes.length > 0 && (
-          <details key={state.result?.now}>
-            <summary>{summarize(changes)}</summary>
-            <ul>
-              {changes.map((change) => (
-                <li key={`${change.claim_id}-${change.status}-${change.occurred_at}`}>
-                  <span className={`status ${change.status}`}>{STATUS_LABEL[change.status]}</span>
-                  <Link href={`/claims/${change.claim_id}`}>{change.policyholder_name}</Link>
-                  <span>
-                    {formatDay(change.occurred_at)}. {change.reason}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <p className="note">{plural(changes.length, "change")} in this step</p>
-          </details>
-        )}
+        {!pending && changes && <Changes key={state.result?.now} changes={changes} />}
       </div>
     </section>
   );

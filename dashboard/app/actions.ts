@@ -4,26 +4,39 @@ import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { advanceClock, resetSimulator } from "@/lib/api";
+import { advanceClock, resetSimulator, saveLimits } from "@/lib/api";
 import { ROLE_COOKIE } from "@/lib/role";
-import type { AdvanceResult } from "@/lib/types";
+import type { SimulatorUpdate } from "@/lib/types";
 
-export type ClockState = { result: AdvanceResult | null; error: string | null };
+export type UpdateState = { result: SimulatorUpdate | null; error: string | null };
 
-export async function moveClock(_previous: ClockState, form: FormData): Promise<ClockState> {
+export async function moveClock(_previous: UpdateState, form: FormData): Promise<UpdateState> {
   const step = String(form.get("step"));
   try {
-    if (step === "reset") {
-      await resetSimulator();
-      refresh();
-      return { result: null, error: null };
-    }
-    const result = await advanceClock(Number(step));
+    const result = step === "reset" ? null : await advanceClock(Number(step));
+    if (!result) await resetSimulator();
     refresh();
     return { result, error: null };
   } catch (error) {
     console.error(error);
     return { result: null, error: "The clock didn't move. Check that the claims API is running, then try again." };
+  }
+}
+
+export async function changeLimits(_previous: UpdateState, form: FormData): Promise<UpdateState> {
+  const stages = [...form.entries()].filter(([name]) => name.startsWith("stage:"));
+  try {
+    const result = await saveLimits({
+      stage_limits_business_days: Object.fromEntries(
+        stages.map(([name, days]) => [name.slice("stage:".length), Number(days)]),
+      ),
+      manager_alert_business_days: Number(form.get("manager")),
+    });
+    refresh();
+    return { result, error: null };
+  } catch (error) {
+    console.error(error);
+    return { result: null, error: "The limits weren't saved. Use whole days of 1 or more, then try again." };
   }
 }
 

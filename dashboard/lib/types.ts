@@ -72,11 +72,16 @@ export type HandlerRow = {
 export type Change = {
   claim_id: string;
   policyholder_name: string;
-  handler_name: string | null;
+  handler_id: string | null;
   status: ClaimStatus;
   occurred_at: string;
   reason: string;
 };
 
-export type Simulator = { now: string };
-export type AdvanceResult = { now: string; changes: Change[] };
+export type Limits = {
+  stage_limits_business_days: Record<string, number>;
+  manager_alert_business_days: number;
+};
+
+export type SimulatorState = { now: string; limits: Limits };
+export type SimulatorUpdate = SimulatorState & { changes: Change[] };

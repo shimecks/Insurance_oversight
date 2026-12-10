@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from pydantic import AwareDatetime, BaseModel
+from pydantic import AwareDatetime, BaseModel, Field, PositiveInt
 
 from claims.models import Circumstance, ClaimStatus, Contact, Deadline, Stage, TimelineKind, WaitingOn
 
@@ -63,3 +63,48 @@ class ClaimDetail(BaseModel):
     brief: str | None
     documents: list[DocumentLine]
     timeline: list[TimelineEntry]  # newest first
+
+
+class Pipeline(BaseModel):
+    stages: list[StageInfo]
+    claims: list[ClaimCard]  # open claims only
+
+
+class HandlerRow(BaseModel):
+    user_id: str
+    name: str
+    open_claims: int
+    by_status: dict[ClaimStatus, int]
+    average_response_business_days: float | None  # None until the handler has answered an email
+    unanswered_emails: int  # not in the average
+
+
+class Limits(BaseModel):
+    """The limits the simulator can change."""
+
+    stage_limits_business_days: dict[Stage, PositiveInt]
+    manager_alert_business_days: PositiveInt
+
+
+class Change(BaseModel):
+    """A claim whose status got worse."""
+
+    claim_id: str
+    policyholder_name: str
+    handler_id: str | None
+    status: ClaimStatus
+    occurred_at: AwareDatetime
+    reason: str
+
+
+class SimulatorState(BaseModel):
+    now: AwareDatetime
+    limits: Limits
+
+
+class SimulatorUpdate(SimulatorState):
+    changes: list[Change]  # oldest first
+
+
+class AdvanceRequest(BaseModel):
+    days: int = Field(ge=1, le=90)

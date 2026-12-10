@@ -68,12 +68,17 @@ export default async function PipelinePage({ searchParams }: PageProps<"/">) {
 
       <div className="board-scroll" tabIndex={0} role="region" aria-label="Claims by stage">
         <div className="board" style={{ "--stages": pipeline.stages.length } as React.CSSProperties}>
-          {pipeline.stages.map((stage) => {
+          {pipeline.stages.map((stage, index) => {
             const claims = shown.filter((claim) => claim.stage.key === stage.key).sort(byUrgency);
             const above = claims.filter((claim) => isPastLimit(claim.status));
             const below = claims.filter((claim) => !isPastLimit(claim.status));
             return (
-              <section key={stage.key} className="stage" aria-labelledby={`stage-${stage.key}`}>
+              <section
+                key={stage.key}
+                className="stage"
+                style={{ gridColumn: index + 1 }}
+                aria-labelledby={`stage-${stage.key}`}
+              >
                 <h2 id={`stage-${stage.key}`}>
                   <span className="stage-number">{stage.number}</span> {stage.label}
                 </h2>

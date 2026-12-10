@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { getClaim } from "@/lib/api";
+import { getClaim, getSimulator } from "@/lib/api";
 import {
   clockText,
   deadlineText,
@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: PageProps<"/claims/[id]">) {
 
 export default async function ClaimPage({ params }: PageProps<"/claims/[id]">) {
   const { id } = await params;
-  const [claim, ownId] = await Promise.all([getClaim(id), currentHandlerId()]);
+  const [claim, simulator, ownId] = await Promise.all([getClaim(id), getSimulator(), currentHandlerId()]);
   if (!claim) notFound();
   const { card } = claim;
 
@@ -34,6 +34,7 @@ export default async function ClaimPage({ params }: PageProps<"/claims/[id]">) {
     );
   }
 
+  const verb = (at: string, past: string, future: string) => (new Date(at) <= new Date(simulator.now) ? past : future);
   const clock = clockText(card);
   const facts: [string, string][] = [
     ["Stage", `${card.stage.number}. ${card.stage.label}, since ${formatDay(claim.stage_entered_at)}`],
@@ -56,8 +57,8 @@ export default async function ClaimPage({ params }: PageProps<"/claims/[id]">) {
         {card.reasons.map((reason) => <p key={reason}>{reason}</p>)}
         <ul>
           {clock && <li>Clock: {clock} used, running since {formatDay(claim.clock_started_at)}</li>}
-          {card.stale_at && <li>Limit passes {formatMoment(card.stale_at)}</li>}
-          {card.escalates_at && <li>Manager alert {formatMoment(card.escalates_at)}</li>}
+          {card.stale_at && <li>{verb(card.stale_at, "Limit passed", "Limit passes")} {formatMoment(card.stale_at)}</li>}
+          {card.escalates_at && <li>{verb(card.escalates_at, "Manager alert was due", "Manager alert due")} {formatMoment(card.escalates_at)}</li>}
           {card.deadlines.map((deadline) => (
             <li key={deadline.kind}>{deadlineText(deadline)} ({formatDateOnly(deadline.due_on)})</li>
           ))}
@@ -70,11 +71,11 @@ export default async function ClaimPage({ params }: PageProps<"/claims/[id]">) {
           {claim.timeline.length === 0 && <p>Nothing has been recorded on this claim yet.</p>}
           <ol className="timeline">
             {claim.timeline.map((event) => (
-              <li key={event.key} className={event.kind}>
+              <li key={event.key} className={`event-${event.kind}`}>
                 <time dateTime={event.occurred_at}>{formatMoment(event.occurred_at)}</time>
                 <div>
                   <p>{event.summary}</p>
-                  <p className="note">{humanize(event.kind)} by {event.actor}</p>
+                  <p className="note">{humanize(event.kind)}, {event.actor}</p>
                 </div>
               </li>
             ))}

@@ -31,7 +31,7 @@ async function Header() {
         <p className="brand">Claims oversight</p>
         <nav aria-label="Main">
           <Link href="/">Pipeline</Link>
-          {!handler && <Link href="/handlers">Handlers</Link>}
+          {!handler && <><Link href="/handlers">Handlers</Link><Link href="/limits">Limits</Link></>}
         </nav>
         <form action={switchRole} className="role">
           <label htmlFor="role">View as</label>
@@ -43,7 +43,7 @@ async function Header() {
           </AutoSubmitSelect>
         </form>
       </div>
-      <ClockBar now={simulator.now} handlerName={handler?.name ?? null} />
+      <ClockBar now={simulator.now} handlerId={handler?.user_id ?? null} />
     </header>
   );
 }

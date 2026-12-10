@@ -88,6 +88,6 @@ def claim_detail(
                 actor=names.get(event.actor, event.actor),
                 summary=event.summary,
             )
-            for event in sorted(timeline, key=lambda event: event.occurred_at, reverse=True)
+            for event in reversed(sorted(timeline, key=lambda event: event.occurred_at))
         ],
     )
