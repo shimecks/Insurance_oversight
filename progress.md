@@ -94,7 +94,7 @@ The job queue and claim lock are interfaces only. Step 6 writes the working vers
 
 ## Step 3. Dashboard and its API
 
-**Status:** built on `worktree-dashboard` and merged into `main`. All 439 backend tests pass, including the merged work from steps 1, 2 and 4 (December 10, 2026). The dashboard passes its lint and type checks, but has no automated tests of its own. Its pages were checked by hand in Chrome.
+**Status:** built on `worktree-dashboard`. All 439 backend tests pass, including the merged work from steps 1, 2 and 4 (December 10, 2026). The dashboard passes its lint and type checks, but has no automated tests of its own. Its pages were checked by hand in Chrome.
 
 **Done when:** "Manager can advance time and see claims go stale and escalate." A test checks this on the demo dataset: advancing 14 days takes at least three claims from on track to due soon, stale and escalated, with the manager alert on each timeline.
 
@@ -119,7 +119,7 @@ For later steps:
 
 - Every status and reason comes from `assess`. The API and dashboard apply no business rules of their own.
 - `dashboard/lib/types.ts` mirrors `schemas.py`. Change both together.
-- The simulator skips `SEND_FOLLOW_UP` actions. Steps 4 and 5 must handle them.
+- Advancing the clock also sends that day's follow-ups, through the swarm.
 
 ### Choices the plan didn't settle
 
@@ -130,16 +130,13 @@ For later steps:
 
 ### Not covered
 
-- Claims waiting on a claimant or third party stay stale as time passes, because nothing sends follow-ups until steps 4 and 5. After two simulated weeks, 37 of the 39 open claims are past a limit or deadline.
 - The claim page lists emails in the timeline by subject. It doesn't show their full text.
 - The role switcher is not access control. The API returns every claim on the team to anyone who can reach it.
 - The Agent activity panel has been checked only with sample data, because this worktree has no Langfuse keys. Check it once with a real run.
-- Nothing processes the inbox until step 6, so added emails wait there.
-- Approvals, Sent automatically and Swarm belong to later steps.
 
 ## Step 4. Claim agent
 
-**Status:** built and committed on `worktree-claim-agent`, which includes steps 1 to 3, and merged into `main`. All 435 backend tests pass (December 9, 2026). The Agent activity panel still needs its endpoint and page, which `dashboard` is adding.
+**Status:** built and committed on `worktree-claim-agent`, which includes steps 1 to 3. All 435 backend tests pass (December 9, 2026).
 
 ### What was built
 
@@ -166,11 +163,13 @@ From `backend/`:
 
 - In code: `run_claim(context, email_job(claim, emails, now))`. A `stale` job writes a follow-up instead.
 - `get_activity(claim_id)` returns a claim's runs. It raises `ActivityUnavailable` when Langfuse is off or can't be reached.
-- `Model` in `.env` picks the LLM: a Claude name such as `claude-opus-5-5`, or an OpenRouter name such as `openai/gpt-5-mini`.
+- `Model` in `.env` picks the LLM: an OpenRouter name such as `openai/gpt-6-luna` (the default), or a Claude name such as `claude-opus-5-5`.
+- `python -m claims.agent.rebuild CLM-2026-00012` rewrites one claim's brief from its whole history, when a person sees it is wrong. Agents never do this.
 
 ### Choices the plan didn't settle
 
-- **LLM:** the plan says Claude, but `.env` says `openai/gpt-5-mini`, so that is what runs.
+- **LLM:** the user chose GPT-6 Luna through OpenRouter on December 10, 2026. Answers are capped at 8,000 tokens, because OpenRouter reserves the cost of the longest possible answer and refused parallel calls on a low balance.
+- **Memory:** a run never rereads a claim's history. The LLM gets the brief, the open promises and questions, and at most 20 events recorded since the brief. Anything cut is logged. An incoming email can't create or settle something we owe.
 - **Automatic emails contain no LLM text.** Code fills in the templates. LLM 3 only writes replies that a person approves.
 - **LLM 2 sees only moves whose needs are already met,** and is skipped when there are none or when the sender still has something to send.
 - **One reply per run.** Two new emails on a claim get one draft, as sensitive as the more sensitive email. It also covers earlier emails whose draft was still waiting.
@@ -189,7 +188,7 @@ The instructions were adjusted using these same emails, so this is not a fair ac
 
 ## Step 5. Sending and approvals
 
-**Status:** built on `worktree-claim-agent` and merged into `main`. All 453 backend tests pass (December 10, 2026). The approval pages in the dashboard aren't built yet.
+**Status:** built on `worktree-claim-agent`. All 453 backend tests pass (December 10, 2026). The approval pages were added with step 6.
 
 **Done when:** "Receipts send alone, a sensitive draft survives a restart, and a denial can't send without both approvals." Tests check all three. One sensitive email was also run with the real LLM, paused and then approved.
 
@@ -225,3 +224,39 @@ Paused runs are saved in `data/runs.db`. The draft's status in the claims databa
 
 - A handler can't yet write their own email, log a note, assign a claim, or record facts such as the liability finding, the amount or the decision. No step in the plan covers this, and claims can't go through all 10 stages in the demo without it.
 - Sending is simulated. A real mailer must use the email's ID to avoid sending twice.
+
+## Step 6. Swarm
+
+**Status:** built on `worktree-finish-build`, which also adds the demo mailbox and the approval routes (December 10, 2026).
+
+**Done when:** "25 claims run in parallel, a paused claim doesn't block others, no claim is updated twice, and a 5,000-claim load test passes with the stand-in agent." Tests cover the first three. The load test worked 5,000 claims with 25 agents in 470 seconds, with no failures and every email recorded exactly once.
+
+### What was built
+
+| Part | Where |
+|---|---|
+| Dispatcher, job list and job queue | `backend/claims/swarm/dispatcher.py`, `jobs.py`, `queue.py` |
+| The running system: swarm runs, waking one claim, daily follow-ups | `swarm/service.py` |
+| Stand-in agent and load test | `swarm/stand_in.py`, `swarm/__main__.py` |
+| Demo mailbox: write as a claimant and see the agent answer | `backend/claims/api/mailbox.py`, `dashboard/app/mailbox/` |
+| Routes for approvals, unmatched emails, sent emails, the swarm and the off switch | `backend/claims/api/app.py` |
+
+### How to use it
+
+- `python -m claims.swarm inbox --agents 5` works through the new emails. `python -m claims.swarm load` runs the load test.
+- A mailbox message wakes only that claim's agent, so the rest of the sample inbox stays put.
+- The mailbox follows the normal approval rules. A reply that needs a person shows as waiting until someone approves it.
+
+### Not covered
+
+- The queue, the locks and the run history live in one program. A restart empties them, and the inbox fills the queue again.
+
+## Step 7. Evaluation and pilot plan
+
+**Status:** built on `worktree-finish-build` (December 10, 2026). Results are in `backend/claims/evaluation/RESULTS.md`. The pilot scope is in `PILOT.md`.
+
+- `python -m claims.evaluation` runs both email sets at 1, 5 and 25 agents on temporary databases. It costs about $0.07.
+- `held_out.yaml` has 18 emails the agent's instructions were never adjusted with. Don't use them for tuning.
+- On the held-out emails, every claim, stage and next actor was right at each number of agents. No sensitive topic was missed, and no sensitive email was answered without a person.
+- The agent sometimes reports an extra sensitive topic. That only sends the email to a person.
+- The sets are small and synthetic, and both were written by the build sessions. Someone else should review them.
