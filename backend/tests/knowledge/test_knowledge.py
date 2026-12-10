@@ -20,6 +20,10 @@ def embeddings(tmp_path, monkeypatch):
     return DeterministicFakeEmbedding(size=64)
 
 
+def status(kind, verification="verified"):
+    return {"type": kind, "verification": verification}
+
+
 def doc(kind, verification="verified"):
     return Document(
         document_id=f"DOC-{kind}-{verification}", claim_id="CLM-2026-00041", type=kind, source_file="a.pdf",
@@ -54,7 +58,7 @@ def test_a_loan_adds_nothing_to_a_repairable_claim():
 
 
 def test_documents_are_sorted_by_status():
-    documents = [doc("claim_form"), doc("damage_photos", "pending"), doc("repair_estimate", "rejected")]
+    documents = [status("claim_form"), status("damage_photos", "pending"), status("repair_estimate", "rejected")]
     assert check_documents(["collision"], documents) == {
         "verified": ["claim_form"],
         "pending": ["damage_photos"],
@@ -65,17 +69,19 @@ def test_documents_are_sorted_by_status():
 
 @pytest.mark.parametrize("order", [("rejected", "verified"), ("verified", "rejected")])
 def test_a_verified_copy_wins_over_a_rejected_one(order):
-    assert "claim_form" in check_documents([], [doc("claim_form", v) for v in order])["verified"]
+    assert "claim_form" in check_documents([], [status("claim_form", v) for v in order])["verified"]
 
 
 def test_a_new_copy_being_checked_wins_over_a_rejected_one():
-    documents = [doc("claim_form", "rejected"), doc("claim_form", "pending")]
+    documents = [status("claim_form", "rejected"), status("claim_form", "pending")]
     assert check_documents([], documents)["pending"] == ["claim_form"]
 
 
-def test_unknown_circumstances_are_errors():
+def test_unknown_values_are_errors():
     with pytest.raises(ValueError, match="circumstances"):
         required_documents(["colision"])
+    with pytest.raises(ValueError, match="verification"):
+        check_documents([], [status("claim_form", "ok")])
 
 
 def test_checklist_and_policy_describe_the_same_documents():

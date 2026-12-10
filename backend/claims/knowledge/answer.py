@@ -14,7 +14,9 @@ from claims.models import Claim, Document
 def gather_facts(store: InMemoryVectorStore, question: str, claim: Claim, documents: Iterable[Document]) -> dict:
     """Code decides what is still needed. Search only adds policy text that explains it."""
     documents = list(documents)
-    status = check_documents(claim.circumstances, documents)
+    status = check_documents(
+        claim.circumstances, [{"type": d.type, "verification": d.verification} for d in documents]
+    )
     names = {kind: rule["name"] for kind, rule in load_requirements()["documents"].items()}
     instructions = {
         c.metadata["section"]: c.page_content
