@@ -19,7 +19,7 @@ Status: policy documents and search are built. Nothing else is. Local demo first
 | Alerts in stage 9 | Manager is not alerted before the appeal deadline |
 | Partial approvals | Can be appealed, so they follow the denial path |
 | Documents | All PDFs in real life. The client's existing system extracts them, so the demo uses JSON in place of its output. |
-| LLM | Claude, with the model set in config |
+| LLM | GPT-6 Luna through OpenRouter (`openai/gpt-6-luna`), with the model set in `.env` |
 | Policy search | Policy documents are chunked and embedded with OpenAI `text-embedding-3-small` |
 | Tracing | Langfuse Cloud, synthetic data only |
 
