@@ -200,7 +200,23 @@ To answer "what do you still need?":
 
 Search never decides what is missing. Answers to other questions use the same search but follow the normal email approval rules, so they go to the handler.
 
-This needs two additions from other steps: the claim record stores its circumstances (step 1), and each document has a `verification` of verified, pending or rejected (step 2). Who sets `verification` is still to be confirmed.
+This needs two additions from other steps: the claim record stores its circumstances (step 1), and each document has a `verification` of verified, pending or rejected (step 2).
+
+Code sets `verification`, with no LLM. A document is verified only when both checks pass:
+
+- **Read correctly:** every required field has an extraction confidence of 0.90 or higher. The limit is a placeholder in config, to be set in the pilot by comparing scores with documents handlers have already checked.
+- **Facts match:** the claim ID, VIN and dates match the claim, and all required fields and signatures are present.
+
+Any other document stays pending and goes to the handler, who verifies or rejects it. Code never rejects a document.
+
+### Document facts for the agent
+
+Each document type has a strict JSON schema, built from the field list in `required_documents.yaml`. Every time a claim agent wakes, `document_context` gives it:
+
+- **Verified documents:** their facts as typed values that match the schema, sent together with that schema. A value that can't be read is null, never a guess.
+- **Other documents:** only the type, status and reason. Their values are left out, so the agent can't repeat details nobody has verified.
+
+Step 4 runs `check_document` when a document arrives and loads `document_context` with the claim brief. A document sent as verified needs a record of who verified it.
 
 ## Tracing
 

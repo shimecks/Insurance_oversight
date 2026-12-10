@@ -6,8 +6,10 @@ from pathlib import Path
 
 import yaml
 
+from claims.models import Verification
+
 REQUIREMENTS_FILE = Path(__file__).parent / "required_documents.yaml"
-VERIFICATIONS = {"verified", "pending", "rejected"}
+VERIFICATIONS = {v.value for v in Verification}
 
 
 @cache
