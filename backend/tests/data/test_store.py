@@ -121,7 +121,10 @@ def test_parallel_writers_record_an_event_once(store):
 def test_new_emails_wait_until_processed(store):
     store.replace_all(dataset(emails=[email("E1")], new_emails=[email("E3", NOW + HOUR), email("E2", claim_id=None)]))
     assert [e.email_id for e in store.list_new_emails()] == ["E2", "E3"]
-    store.mark_email_processed("E2")
+    store.mark_email_processed("E2", CLAIM)
+    assert [e.email_id for e in store.get_claim(CLAIM).emails] == ["E1", "E2", "E3"]
+    with pytest.raises(KeyError, match="Unknown"):
+        store.mark_email_processed("E9")
     assert store.add_email(email("E4", NOW + 2 * HOUR), is_new=True) is True
     assert store.add_email(email("E4"), is_new=True) is False
     assert [e.email_id for e in store.list_new_emails()] == ["E3", "E4"]

@@ -162,9 +162,16 @@ class ClaimStore:
         with self._engine.begin() as connection:
             return connection.scalar(statement) is not None
 
-    def mark_email_processed(self, email_id: str) -> None:
+    def mark_email_processed(self, email_id: str, claim_id: str | None = None) -> None:
+        """Take an email out of the inbox and file it under its claim, or under none if it had no match."""
         with self._engine.begin() as connection:
-            connection.execute(update(t.emails).where(t.emails.c.email_id == email_id).values(is_new=False))
+            data = connection.scalar(select(t.emails.c.data).where(t.emails.c.email_id == email_id))
+            if data is None:
+                raise KeyError(f"Unknown email: {email_id}")
+            email = Email.model_validate(data).evolve(claim_id=claim_id)
+            connection.execute(
+                update(t.emails).where(t.emails.c.email_id == email_id).values(_email_row(email, is_new=False))
+            )
 
     def list_response_times(self, team_id: str) -> list[ResponseTime]:
         """Pair each incoming email with the first answer from a person on the team.

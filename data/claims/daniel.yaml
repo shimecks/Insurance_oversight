@@ -1,0 +1,125 @@
+# Daniel Reyes: prompt, answers within a day and keeps good notes.
+
+- id: 1
+  handler: daniel
+  name: Gloria Mendes
+  vehicle: 2019 Toyota Camry
+  plate: SYN-101
+  circumstances: [weather]
+  loss_date: 2026-09-18
+  place: River Road, Millbrook
+  report: "The storm on September 18 dropped a branch on my trunk. The car was parked on River Road."
+  brief: "Storm damage to the trunk. Approved for $2,450, paid and closed."
+  expect: on_track
+  estimate: 2450
+  intake: {opened: 09-21 09:00, assigned: 09-21 11:00, acknowledged: 09-21 11:30, covered: 09-22 10:00}
+  steps:
+    - {at: 09-24 14:10, received: "Attached are all the documents.", documents: [required]}
+    - {at: 09-24 16:00, move: investigation, why: "All required documents are verified."}
+    - {at: 09-25 10:30, move: damage, why: "Storm confirmed for that date.", set: {liability_finding: "Storm damage"}}
+    - {at: 09-28 09:45, move: evaluation, why: "Repair estimate received."}
+    - {at: 09-29 13:00, move: decision, why: "Recommended amount recorded.", set: {recommended_amount: 2450}}
+    - {at: 09-30 10:00, sent: "Dear Gloria,\n\nYour claim is approved for $2,450 less your deductible.\n\nDaniel Reyes", subject: Your claim is approved, type: approval, letter: decision, set: {decision: approved}}
+    - {at: 09-30 10:05, move: final, why: "The claim was approved."}
+    - {at: 10-02 15:00, sent: "Dear Gloria,\n\nYour payment has been sent and your claim is now complete. Thank you for your patience.\n\nDaniel Reyes", subject: Your payment is on its way, type: approval, letter: final}
+    - {at: 10-02 15:05, closed: true}
+
+- id: 10
+  handler: daniel
+  name: Kenji Morita
+  vehicle: 2021 Lexus NX
+  plate: SYN-110
+  circumstances: [collision, other_driver]
+  loss_date: 2026-11-18
+  place: Market Street, Northfield
+  report: "A delivery van backed into my car on Market Street on November 18."
+  brief: "Struck by a reversing van. The other driver accepts fault. A decision on $4,390 is due next."
+  expect: on_track
+  estimate: 4390
+  intake: {opened: 11-19 08:45, assigned: 11-19 10:30, acknowledged: 11-19 11:00, covered: 11-20 09:30}
+  steps:
+    - {at: 11-25 10:05, received: "I have attached all the documents you listed.", documents: [required]}
+    - {at: 11-25 14:00, move: investigation, why: "All required documents are verified."}
+    - {at: 11-30 10:15, move: damage, why: "The other driver accepted fault in writing.", set: {liability_finding: "Other driver at fault"}}
+    - {at: 12-01 11:30, received: "Will a rental car be covered while mine is in the shop?", subject: Rental car}
+    - {at: 12-01 15:20, sent: "Dear Kenji,\n\nYour policy includes rental cover for up to 30 days while the car is being repaired.\n\nDaniel Reyes", subject: Rental car, waiting_on: handler}
+    - {at: 12-02 13:00, move: evaluation, why: "Repair estimate received."}
+    - {at: 12-04 11:00, move: decision, why: "Recommended amount recorded.", set: {recommended_amount: 4390}}
+
+- id: 17
+  handler: daniel
+  name: Nadia Petrova
+  vehicle: 2018 Audi A4
+  plate: SYN-117
+  circumstances: [collision]
+  loss_date: 2026-11-20
+  place: Forest Road, Eastbrook
+  report: "I swerved to avoid a deer on Forest Road on November 20 and hit a tree stump."
+  brief: "Hit a tree stump avoiding a deer. Harbor Street Auto Body is checking for hidden damage."
+  expect: on_track
+  estimate: 6890
+  third_party: {name: Harbor Street Auto Body, email: estimates@harborstreet.example}
+  intake: {opened: 11-23 09:10, assigned: 11-23 10:45, acknowledged: 11-23 11:15, covered: 11-24 09:20}
+  steps:
+    - {at: 11-30 16:00, received: "Here are the documents and the first estimate.", documents: [required]}
+    - {at: 12-01 10:00, move: investigation, why: "All required documents are verified."}
+    - {at: 12-02 14:45, move: damage, why: "Single vehicle and no dispute about fault.", set: {liability_finding: "Policyholder at fault, single vehicle"}}
+    - {at: 12-03 10:30, sent: "Hello,\n\nPlease check the suspension for hidden damage and send a revised estimate.\n\nDaniel Reyes", subject: Please check for hidden damage, waiting_on: third_party}
+
+- id: 20
+  handler: daniel
+  name: Samuel Greer
+  vehicle: 2017 Chevrolet Equinox
+  plate: SYN-120
+  circumstances: [hit_and_run]
+  loss_date: 2026-11-24
+  place: Pine Street, Millbrook
+  report: "A truck sideswiped me on Pine Street on November 24 and did not stop."
+  brief: "Hit-and-run. Daniel has asked the police for camera footage."
+  expect: on_track
+  estimate: 5120
+  third_party: {name: Millbrook Police Records, email: records@millbrookpolice.example}
+  intake: {opened: 11-25 10:00, assigned: 11-25 11:20, acknowledged: 11-25 11:45, covered: 11-27 09:40}
+  steps:
+    - {at: 12-02 18:30, received: "Documents attached. The police report number is on the first page.", documents: [required]}
+    - {at: 12-03 09:45, move: investigation, why: "All required documents are verified."}
+    - {at: 12-04 10:30, sent: "Hello,\n\nPlease send any camera footage of Pine Street from November 24.\n\nDaniel Reyes", subject: Request for camera footage, waiting_on: third_party}
+
+- id: 27
+  handler: daniel
+  name: Amara Nwosu
+  vehicle: 2020 Nissan Rogue
+  plate: SYN-127
+  circumstances: [collision]
+  loss_date: 2026-12-01
+  place: Mill Lane, Northfield
+  report: "I hit a fence on Mill Lane on December 1 after losing grip on wet leaves."
+  brief: "Fence collision. Waiting for Amara to send the documents."
+  expect: on_track
+  intake: {opened: 12-02 13:00, assigned: 12-02 15:10, acknowledged: 12-02 15:30, covered: 12-04 10:00}
+
+- id: 32
+  handler: daniel
+  name: Nathan Cole
+  vehicle: 2022 Ford Maverick
+  plate: SYN-132
+  circumstances: [collision, financed]
+  loss_date: 2026-12-05
+  place: South Street, Eastbrook
+  report: "I rear-ended a parked car on South Street on December 5. My hood will not close."
+  brief: "Hit a parked car. Coverage is being checked."
+  expect: on_track
+  intake: {opened: 12-07 09:20, assigned: 12-07 11:00, acknowledged: 12-08 10:00}
+
+- id: 36
+  handler: daniel
+  name: Rahul Mehta
+  vehicle: 2019 Honda Civic
+  plate: SYN-136
+  circumstances: [vandalism]
+  loss_date: 2026-12-06
+  place: College Road, Northfield
+  report: "Someone slashed all four tires on College Road on December 6."
+  brief: "Slashed tires. Assigned to Daniel yesterday."
+  expect: on_track
+  intake: {opened: 12-07 14:30, assigned: 12-08 14:00}

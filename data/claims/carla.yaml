@@ -1,0 +1,196 @@
+# Carla Nguyen: overloaded, with the most claims and several that have gone quiet.
+
+- id: 5
+  handler: carla
+  name: Janet Kowalski
+  vehicle: 2018 Honda CR-V
+  plate: SYN-105
+  circumstances: [weather]
+  loss_date: 2026-09-04
+  place: Lake Drive, Northfield
+  report: "Hail on September 4 dented the hood and roof of my car while it was parked on Lake Drive."
+  brief: "Hail damage, partly approved: hood yes, roof no. The appeal about the roof was filed October 19 and is due by December 18."
+  expect: due_soon
+  estimate: 4150
+  intake: {opened: 09-08 09:10, assigned: 09-09 10:00, acknowledged: 09-10 11:30, covered: 09-11 14:20}
+  steps:
+    - {at: 09-17 08:30, received: "Here are my documents.", documents: [required]}
+    - {at: 09-18 10:00, move: investigation, why: "All required documents are verified."}
+    - {at: 09-23 13:40, move: damage, why: "Hail confirmed for that date.", set: {liability_finding: "Hail confirmed by weather records"}}
+    - {at: 09-25 09:30, move: evaluation, why: "Repair estimate received."}
+    - {at: 09-30 16:00, move: decision, why: "Recommended amount recorded.", set: {recommended_amount: 1900}}
+    - {at: 10-02 14:15, sent: "Dear Janet,\n\nWe approved $1,900 for the hood. We could not approve the roof, because the dents do not match hail. You may appeal that part within 60 days.\n\nCarla Nguyen", subject: Decision on your claim, type: partial_approval, letter: decision, set: {decision: partially_approved}}
+    - {at: 10-02 14:20, move: appeal_filing, waiting_on: claimant, why: "The claim was partly approved and the letter was sent."}
+    - {at: 10-19 12:00, received: "I am appealing the decision about the roof. My neighbor's car has the same dents from the same storm.", subject: Appeal, set: {appeal_filed_at: now}}
+    - {at: 10-20 10:30, move: appeal_resolution, why: "A written appeal arrived within the window."}
+    - {at: 11-06 15:00, note: "Asked an independent appraiser to inspect the roof."}
+    - {at: 12-01 13:20, note: "The appraiser visited. Waiting for the written report."}
+
+- id: 9
+  handler: carla
+  name: Sofia Andersson
+  vehicle: 2022 Kia Sportage
+  plate: SYN-109
+  circumstances: [collision, other_driver]
+  loss_date: 2026-10-23
+  place: Station Road, Millbrook
+  report: "A van clipped my car at the Station Road roundabout on October 23."
+  brief: "Roundabout collision. The amount is worked out, but the decision has been waiting for more than 14 business days."
+  expect: stale
+  estimate: 5675
+  intake: {opened: 10-26 09:45, assigned: 10-27 10:00, acknowledged: 10-28 11:15, covered: 10-29 16:00}
+  steps:
+    - {at: 11-03 10:20, received: "Documents attached.", documents: [required]}
+    - {at: 11-04 14:00, move: investigation, why: "All required documents are verified."}
+    - {at: 11-09 10:30, move: damage, why: "Fault agreed with the other insurer.", set: {liability_finding: "Other driver at fault"}}
+    - {at: 11-12 09:50, move: evaluation, why: "Repair estimate received."}
+    - {at: 11-17 10:00, sent: "Dear Sofia,\n\nWe need more time to finish your claim because we are confirming the repair costs. I will update you again within 45 days.\n\nCarla Nguyen", subject: We need more time, letter: delay, waiting_on: handler}
+    - {at: 11-17 11:00, move: decision, why: "Recommended amount recorded.", set: {recommended_amount: 5675}}
+
+- id: 11
+  handler: carla
+  name: Lorraine Pike
+  vehicle: 2014 Chevrolet Malibu
+  plate: SYN-111
+  circumstances: [hit_and_run]
+  loss_date: 2026-10-30
+  place: Elm Street, Northfield
+  report: "Someone hit my parked car on Elm Street on October 30 and drove off."
+  brief: "Hit-and-run on a parked car. A decision is needed, and Lorraine has been told there is a delay."
+  expect: due_soon
+  estimate: 2980
+  intake: {opened: 11-02 08:30, assigned: 11-02 15:40, acknowledged: 11-03 13:00, covered: 11-04 10:10}
+  steps:
+    - {at: 11-09 19:05, received: "I have attached all the papers.", documents: [required]}
+    - {at: 11-10 11:20, move: investigation, why: "All required documents are verified."}
+    - {at: 11-16 14:30, move: damage, why: "No other driver could be found.", set: {liability_finding: "Unidentified driver at fault"}}
+    - {at: 11-18 10:00, move: evaluation, why: "Repair estimate received."}
+    - {at: 11-20 13:30, move: decision, why: "Recommended amount recorded.", set: {recommended_amount: 2980}}
+    - {at: 11-23 09:00, sent: "Dear Lorraine,\n\nWe need more time to decide your claim while we check for camera footage. I will update you again within 45 days.\n\nCarla Nguyen", subject: We need more time, letter: delay, waiting_on: handler}
+
+- id: 12
+  handler: carla
+  name: Andre Baptiste
+  vehicle: 2019 Hyundai Tucson
+  plate: SYN-112
+  circumstances: [collision, towing_or_storage]
+  loss_date: 2026-10-27
+  place: Bridge Street, Eastbrook
+  report: "I hit a deep pothole on Bridge Street on October 27 and then the curb. The car had to be towed."
+  brief: "Pothole and curb collision with towing. Nothing has happened since November 16, and Andre has asked for an update twice."
+  expect: escalated
+  estimate: 4825
+  intake: {opened: 10-28 10:20, assigned: 10-29 09:30, acknowledged: 10-30 14:45, covered: 11-02 11:00}
+  steps:
+    - {at: 11-04 13:30, received: "Here are the documents and the towing receipt.", documents: [required]}
+    - {at: 11-06 10:00, move: investigation, why: "All required documents are verified."}
+    - {at: 11-12 15:00, move: damage, why: "Investigation finished.", set: {liability_finding: "Policyholder at fault, single vehicle"}}
+    - {at: 11-16 09:40, move: evaluation, why: "Repair estimate received."}
+    - {at: 11-30 18:10, received: "Hi, I have not heard anything for two weeks. Is there any news?", subject: Any news?}
+
+- id: 13
+  handler: carla
+  name: Helen Strand
+  vehicle: 2020 Volkswagen Tiguan
+  plate: SYN-113
+  circumstances: [collision]
+  loss_date: 2026-11-16
+  place: Park Avenue, Northfield
+  report: "I scraped a wall in the Park Avenue garage on November 16. Both right-hand doors are damaged."
+  brief: "Garage wall collision. The estimate is in and the amount is being worked out."
+  expect: on_track
+  estimate: 3360
+  intake: {opened: 11-17 09:30, assigned: 11-17 16:10, acknowledged: 11-18 14:00, covered: 11-19 15:30}
+  steps:
+    - {at: 11-24 11:00, received: "All documents attached, thank you.", documents: [required]}
+    - {at: 11-25 10:45, move: investigation, why: "All required documents are verified."}
+    - {at: 12-01 09:20, move: damage, why: "No dispute about fault.", set: {liability_finding: "Policyholder at fault, single vehicle"}}
+    - {at: 12-03 14:30, move: evaluation, why: "Repair estimate received."}
+
+- id: 16
+  handler: carla
+  name: Caleb Winters
+  vehicle: 2017 Jeep Cherokee
+  plate: SYN-116
+  circumstances: [collision]
+  loss_date: 2026-11-19
+  place: Quarry Road, Millbrook
+  report: "I hit a mailbox and a fence post on Quarry Road on November 19. The front bumper and left headlight are broken."
+  brief: "Fence post collision with front-left damage. The first estimate is $3,180."
+  expect: on_track
+  estimate: 3180
+  intake: {opened: 11-20 08:50, assigned: 11-20 13:00, acknowledged: 11-23 10:30, covered: 11-23 15:15}
+  steps:
+    - {at: 11-25 09:10, received: "Documents and the shop's estimate are attached.", documents: [required]}
+    - {at: 11-25 15:00, move: investigation, why: "All required documents are verified."}
+    - {at: 11-30 11:00, move: damage, why: "No dispute about fault.", set: {liability_finding: "Policyholder at fault, single vehicle"}}
+
+- id: 21
+  handler: carla
+  name: Fatima Haddad
+  vehicle: 2021 Toyota Corolla
+  plate: SYN-121
+  circumstances: [collision, other_driver, lost_income, injury]
+  loss_date: 2026-11-10
+  place: Grove Street, Eastbrook
+  report: "A car turned left into me on Grove Street on November 10. I hurt my shoulder and missed work."
+  injured: Fatima Haddad
+  brief: "Left-turn collision with a shoulder injury and lost income. The investigation has not moved since November 20."
+  expect: escalated
+  estimate: 7240
+  intake: {opened: 11-11 12:00, assigned: 11-12 10:10, acknowledged: 11-13 09:00, covered: 11-16 16:30}
+  steps:
+    - {at: 11-19 17:20, received: "I have attached everything, including the form from my employer.", documents: [required]}
+    - {at: 11-20 10:00, move: investigation, why: "All required documents are verified."}
+
+- id: 26
+  handler: carla
+  name: Terrence Boyd
+  vehicle: 2022 Honda Accord
+  plate: SYN-126
+  circumstances: [theft, financed]
+  loss_date: 2026-11-22
+  place: Depot Street, Northfield
+  report: "My car was stolen from Depot Street overnight on November 22. I reported it to the police the next morning."
+  brief: "Stolen, financed vehicle. Waiting for Terrence to send the theft documents. The first follow-up went out December 8."
+  expect: on_track
+  intake: {opened: 11-23 09:15, assigned: 11-24 10:20, acknowledged: 11-25 13:10, covered: 11-30 14:00}
+
+- id: 31
+  handler: carla
+  name: Lucia Ferrari
+  vehicle: 2016 Fiat 500
+  plate: SYN-131
+  circumstances: [vandalism]
+  loss_date: 2026-11-21
+  place: Canal Street, Millbrook
+  report: "My windshield was smashed on Canal Street on the night of November 21. Nothing was taken."
+  brief: "Smashed windshield. Coverage was due to be checked by December 3 and has not been."
+  expect: escalated
+  intake: {opened: 11-23 11:40, assigned: 11-25 09:00, acknowledged: 11-30 11:00}
+
+- id: 35
+  handler: carla
+  name: Chloe Martin
+  vehicle: 2023 Mini Cooper
+  plate: SYN-135
+  circumstances: [collision]
+  loss_date: 2026-12-01
+  place: High Street, Eastbrook
+  report: "I bumped into a bollard on High Street on December 1. The front bumper is cracked."
+  brief: "Bollard collision. Assigned to Carla, but the acknowledgement has not been sent."
+  expect: stale
+  intake: {opened: 12-02 09:30, assigned: 12-03 11:00}
+
+- id: 37
+  handler: carla
+  name: Bridget Flynn
+  vehicle: 2018 Ford Focus
+  plate: SYN-137
+  circumstances: [weather]
+  loss_date: 2026-12-02
+  place: Hill Road, Northfield
+  report: "Ice fell from a roof on Hill Road on December 2 and dented my hood."
+  brief: "Falling ice damage. Assigned to Carla, with the acknowledgement due today."
+  expect: due_soon
+  intake: {opened: 12-03 10:15, assigned: 12-04 10:00}

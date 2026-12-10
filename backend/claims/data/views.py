@@ -30,10 +30,10 @@ class ResponseTime(Model):
 
 
 class Simulation(Model):
-    """The simulator's current time and the limits it has changed."""
+    """The simulator's current time and the rule limits changed from the defaults."""
 
     now: AwareDatetime
-    limits: dict[str, Any] = {}
+    limits: dict[str, Any] = {}  # RulesConfig fields, applied with `load_config().evolve(**limits)`
 
 
 class Dataset(Model):
