@@ -129,7 +129,9 @@ def _check_deadline(claim: Claim, deadline: Deadline, config: RulesConfig, found
     if deadline.kind is DeadlineKind.APPEAL_FILING:
         # We never chase an appeal. Once the window closes, the handler confirms the move to stage 10.
         if deadline.days_left < 0:
-            reason = f"{label} closed on {deadline.due_on} with no appeal. Confirm the move to stage 10"
+            reason = f"{label} closed on {deadline.due_on} with no appeal on time. Confirm the move to stage 10"
+            if claim.appeal_filed_at:
+                reason += " and reply to the late appeal"
             found.add(ClaimStatus.STALE, reason)
             found.act(ActionKind.ALERT_HANDLER, f"{cause}:closed", reason)
         return

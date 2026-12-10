@@ -62,6 +62,12 @@ def test_a_mislabelled_denial_still_reaches_the_manager(route, make_claim, stage
     assert route("other", claim=claim).route is EmailRoute.HANDLER_THEN_MANAGER
 
 
+@pytest.mark.parametrize("closed_at", [None, NOW])
+def test_a_reply_to_a_late_appeal_needs_both_approvals(route, make_claim, closed_at):
+    claim = make_claim(stage="final", decision="denied", appeal_filed_at=NOW, closed_at=closed_at)
+    assert route("appeal", claim=claim).route is EmailRoute.HANDLER_THEN_MANAGER
+
+
 def test_an_approval_needs_only_the_handler(route, make_claim):
     claim = make_claim(stage="final", decision="approved")
     assert route("approval", claim=claim).route is EmailRoute.HANDLER

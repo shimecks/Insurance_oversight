@@ -4,7 +4,15 @@ import pytest
 from rules_helpers import at
 
 from claims.models import ActionKind, ClaimStatus, DeadlineKind, Stage, WaitingOn
-from claims.rules import add_business_days, assess, follow_up_sent, handler_acted, load_config, response_received
+from claims.rules import (
+    add_business_days,
+    assess,
+    document_reminder_sent,
+    follow_up_sent,
+    handler_acted,
+    load_config,
+    response_received,
+)
 
 START = at("2026-03-02 09:00")
 MOMENT = timedelta(seconds=1)
@@ -185,6 +193,31 @@ def test_an_event_processed_late_never_moves_the_clock_back(make_claim):
     assert response_received(claim, WaitingOn.CLAIMANT, earlier, is_automated=False).clock_started_at == START
 
 
+def test_telling_the_claimant_what_we_need_passes_the_claim_to_them(config, make_claim, make_document):
+    claim = make_claim(stage="documents")
+    updated = document_reminder_sent(claim, [make_document("claim_form")], LATER, config)
+    assert updated.waiting_on is WaitingOn.CLAIMANT
+    assert updated.clock_started_at == START  # not restarted
+
+
+def test_the_claim_stays_with_the_handler_when_nothing_is_left_to_send(config, make_claim, make_document):
+    claim = make_claim(stage="documents")
+    documents = [make_document("claim_form", "pending"), make_document("drivers_license")]
+    assert document_reminder_sent(claim, documents, LATER, config) == claim
+
+
+def test_a_document_reminder_does_not_hide_other_work(config, make_claim):
+    claim = make_claim(stage="coverage")
+    assert document_reminder_sent(claim, [], LATER, config) == claim
+
+
+def test_a_document_reminder_does_not_clear_an_overdue_handler(config, make_claim):
+    claim = make_claim(stage="documents")
+    stale_at = assess(claim, START, config).stale_at
+    assert document_reminder_sent(claim, [], stale_at - MOMENT, config).waiting_on is WaitingOn.CLAIMANT
+    assert document_reminder_sent(claim, [], stale_at, config) == claim
+
+
 # Stage 9a: filing window
 
 
@@ -204,6 +237,13 @@ def test_the_handler_is_told_when_the_filing_window_closes(config, make_claim):
     assert result.status is ClaimStatus.STALE
     assert kinds(result) == [ActionKind.ALERT_HANDLER]
     assert ActionKind.ALERT_MANAGER not in kinds(assess(claim, at("2026-06-01 09:00"), config))
+
+
+def test_a_late_appeal_needs_a_reply(config, make_claim):
+    claim = make_claim(stage="appeal_filing", appeal_filed_at=at("2026-03-07 09:00"), **APPEAL)
+    result = assess(claim, at("2026-03-07 10:00"), config)
+    assert kinds(result) == [ActionKind.ALERT_HANDLER]
+    assert "reply to the late appeal" in result.reasons[0]
 
 
 def test_the_filing_window_starts_when_the_letter_is_sent(config, make_claim):
