@@ -24,7 +24,7 @@ from claims.rules.updates import restart_clock
 ALLOWED_MOVES: dict[Stage, frozenset[Stage]] = {
     Stage.SUBMITTED: frozenset({Stage.ACKNOWLEDGED}),
     Stage.ACKNOWLEDGED: frozenset({Stage.COVERAGE}),
-    Stage.COVERAGE: frozenset({Stage.DOCUMENTS}),
+    Stage.COVERAGE: frozenset({Stage.DOCUMENTS, Stage.DECISION}),  # to 8 only when there is no coverage
     Stage.DOCUMENTS: frozenset({Stage.INVESTIGATION}),
     Stage.INVESTIGATION: frozenset({Stage.DAMAGE, Stage.DOCUMENTS}),
     Stage.DAMAGE: frozenset({Stage.EVALUATION, Stage.DOCUMENTS}),
@@ -92,6 +92,11 @@ def close_claim(claim: Claim, at: datetime) -> Claim:
     return claim.evolve(closed_at=at)
 
 
+def _has_no_coverage(claim: Claim) -> bool:
+    """Coverage was checked and failed. None means it has not been checked yet."""
+    return claim.policy_active_on_loss_date is False or claim.coverage_confirmed is False
+
+
 def _find_problems(
     claim: Claim, to: Stage, documents: list[Document], now: datetime, config: RulesConfig
 ) -> list[str]:
@@ -112,6 +117,8 @@ def _find_problems(
                 "No handler is assigned": claim.handler_id,
                 "The acknowledgement has not been sent": claim.acknowledged_at,
             }
+        case Stage.COVERAGE if to is Stage.DECISION:
+            needs = {"Only a claim with no coverage can skip to a decision": _has_no_coverage(claim)}
         case Stage.COVERAGE:
             needs = {
                 "The policy is not confirmed as active on the loss date": claim.policy_active_on_loss_date,
@@ -121,7 +128,8 @@ def _find_problems(
             status = check_documents(
                 claim.circumstances, [{"type": d.type, "verification": d.verification} for d in documents]
             )
-            needs = {f"Required document is {s}: {kind}": False for s in ("missing", "rejected") for kind in status[s]}
+            labels = {"missing": "missing", "rejected": "rejected", "pending": "still being checked"}
+            needs = {f"Required document is {labels[s]}: {kind}": False for s in labels for kind in status[s]}
         case Stage.INVESTIGATION:
             needs = {"No liability finding is recorded": claim.liability_finding}
         case Stage.DAMAGE:
@@ -140,6 +148,9 @@ def _find_problems(
                 next_stage = Stage.FINAL if claim.decision is Decision.APPROVED else Stage.APPEAL_FILING
                 decision = claim.decision.replace("_", " ")
                 needs[f"A claim that is {decision} goes to {next_stage.label}"] = to is next_stage
+                needs["A claim with no coverage can only be denied"] = (
+                    claim.decision is Decision.DENIED or not _has_no_coverage(claim)
+                )
         case Stage.APPEAL_FILING:
             on_time = appealed_on_time(claim, config)
             if to is Stage.APPEAL_RESOLUTION:

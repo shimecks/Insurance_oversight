@@ -7,11 +7,12 @@ from claims.rules.emails import route_email
 from claims.rules.interfaces import ClaimLock, Clock, JobQueue, SimulatedClock, SystemClock
 from claims.rules.stages import ALLOWED_MOVES, MoveNotAllowed, close_claim, move_claim, review_move
 from claims.rules.stale import assess
-from claims.rules.updates import follow_up_sent, handler_acted, response_received
+from claims.rules.updates import document_reminder_sent, follow_up_sent, handler_acted, response_received
 
 __all__ = [
     "ALLOWED_MOVES", "AUTOMATIC_TYPES", "ClaimLock", "Clock", "JobQueue", "MoveNotAllowed", "RulesConfig",
     "SimulatedClock", "SystemClock", "add_business_days", "appeal_filing_due", "appealed_on_time", "assess",
-    "business_days_between", "close_claim", "find_deadlines", "follow_up_sent", "handler_acted", "is_business_day",
-    "load_config", "local_date", "move_claim", "response_received", "review_move", "route_email",
+    "business_days_between", "close_claim", "document_reminder_sent", "find_deadlines", "follow_up_sent",
+    "handler_acted", "is_business_day", "load_config", "local_date", "move_claim", "response_received",
+    "review_move", "route_email",
 ]

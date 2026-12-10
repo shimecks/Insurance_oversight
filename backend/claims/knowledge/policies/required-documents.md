@@ -30,7 +30,7 @@ If the police did not attend a collision, ask the department whether you can fil
 ## Repair estimate
 Needed for collision, hit-and-run, vandalism and weather claims where the vehicle can be repaired. It is not needed when the vehicle is a total loss.
 
-The estimate must be itemized and show the shop's name and contact details, the vehicle identification number (VIN), parts, labor, paint and tax. A single total without a breakdown will be returned.
+The estimate must be itemized and show the date, the shop's name and contact details, the vehicle identification number (VIN), parts, labor, paint and tax. A single total without a breakdown will be returned.
 
 ## Other driver's details
 Needed when another driver was involved and their identity is known.
@@ -55,7 +55,7 @@ Send every key and remote you have. If any are missing, include a short signed n
 ## Loan or lease details
 Needed for theft and total loss claims when the vehicle is financed or leased.
 
-Send the lender or leasing company's name, phone number and your account number. A recent statement or payoff letter usually shows all three.
+Send the lender or leasing company's name and phone number, your account number, and the name on the account. A recent statement or payoff letter usually shows all of these.
 
 ## Odometer disclosure statement
 Needed for total loss claims.
@@ -90,4 +90,4 @@ Your employer completes this form to confirm your pay, your usual hours and the 
 ## Towing and storage receipts
 Needed when you paid for towing or storage.
 
-Receipts must show the company's name, the dates, the vehicle and the amount paid.
+Receipts must show the company's name, the dates, the vehicle identification number (VIN) and the amount paid.
