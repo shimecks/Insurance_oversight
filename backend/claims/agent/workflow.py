@@ -163,7 +163,10 @@ def update_claim(state: RunState, runtime: AgentRuntime) -> dict:
 
 
 def propose(state: RunState, runtime: AgentRuntime) -> dict:
-    """LLM step 2. Skipped when no move has its needs met, because code would refuse every answer."""
+    """LLM step 2. Skipped when no move has its needs met, because code would refuse every answer.
+
+    Also skipped when the sender still has something to send, because the stage isn't finished.
+    """
     context = runtime.context
     new = _human_emails(state)
     detail = _load(state, context)
@@ -174,7 +177,7 @@ def propose(state: RunState, runtime: AgentRuntime) -> dict:
         return not review_move(claim, certain, detail.documents, now, context.config).problems
 
     possible = [stage for stage in Stage if stage in ALLOWED_MOVES[claim.stage] and is_possible(stage)]
-    if not new or not possible:
+    if not new or not possible or new[-1][1].next_actor is not WaitingOn.HANDLER:
         return {"proposal": None}
     proposal = propose_stage(
         context.llm,
@@ -279,7 +282,7 @@ def save_drafts(state: RunState, runtime: AgentRuntime) -> dict:
         reply = state["reply"]
         appeal = any(r.appeals_decision for _, r in new) and detail.claim.decision is not None
         email_type = EmailType.APPEAL if appeal else _written_type(reply.type)
-        route = save(email_type, "reply", f"Re: {email.subject}", reply.body, None)
+        route = save(email_type, "reply", email.subject if email.subject.lower().startswith("re:") else f"Re: {email.subject}", reply.body, None)
         for old in pending:
             if old.draft_id not in draft_ids:
                 context.store.save_draft(old.evolve(status=DraftStatus.OUTDATED))

@@ -132,3 +132,53 @@ For later steps:
 - The claim page lists emails in the timeline by subject. It doesn't show their full text.
 - The role switcher is not access control. The API returns every claim on the team to anyone who can reach it.
 - Approvals, Sent automatically, Swarm, Agent activity and email injection belong to later steps. This session has offered to add the Agent activity panel once step 4 provides its data.
+
+## Step 4. Claim agent
+
+**Status:** built and committed on `worktree-claim-agent`, which includes steps 1 to 3. Not merged into `main`. All 435 backend tests pass (December 9, 2026). The Agent activity panel still needs its endpoint and page, which `dashboard` is adding.
+
+### What was built
+
+| Part | Where |
+|---|---|
+| The workflow for one claim | `backend/claims/agent/workflow.py` |
+| The three LLM steps and their instructions | `agent/steps.py` |
+| Approved templates for automatic emails | `agent/templates.py` |
+| Finding the claim ID in an email | `agent/matching.py` |
+| LLM choice | `agent/llm.py` |
+| Langfuse tracing, and reading it back for the dashboard | `agent/tracing.py`, `agent/activity.py` |
+
+Policy search and the document check are in `backend/claims/knowledge/`, with sources in its `README.md`.
+
+### How to use it
+
+From `backend/`:
+
+```powershell
+.venv\Scripts\python -m claims.knowledge build   # once in each worktree
+.venv\Scripts\python -m claims.data load
+.venv\Scripts\python -m claims.agent             # or --email EML-90004
+```
+
+- In code: `run_claim(context, email_job(claim, emails, now))`. A `stale` job writes a follow-up instead.
+- `get_activity(claim_id)` returns a claim's runs. It raises `ActivityUnavailable` when Langfuse is off or can't be reached.
+- `Model` in `.env` picks the LLM: a Claude name such as `claude-opus-5-5`, or an OpenRouter name such as `openai/gpt-5-mini`.
+
+### Choices the plan didn't settle
+
+- **LLM:** the plan says Claude, but `.env` says `openai/gpt-5-mini`, so that is what runs.
+- **Automatic emails contain no LLM text.** Code fills in the templates. LLM 3 only writes replies that a person approves.
+- **LLM 2 sees only moves whose needs are already met,** and is skipped when there are none or when the sender still has something to send.
+- **One reply per run.** Two new emails on a claim get one draft, as sensitive as the more sensitive email. It also covers earlier emails whose draft was still waiting.
+- **Receipts** go out only when the real reply has to wait. One that would need approval is dropped.
+- **Facts the agent may record:** a missing policy number, if the exact number is in the email, and an appeal, if the claim was denied or partly approved. Only a verified claimant's email counts.
+- **The 21-day decision deadline** starts when every required document is verified, as the claimant policy says. The synthetic histories start it at the claim form.
+
+### Tried with the real LLM
+
+All 16 sample emails ran, then the six unclear ones again after clearer instructions. A run with two LLM calls took about 40 seconds and cost about $0.008. Two results still differ from the expected answers:
+
+- **EML-90010:** the agent leaves a revised estimate for the handler, instead of moving the claim to stage 7.
+- **EML-90013:** the claimant will send a receipt on Monday. Under the rules any response hands the claim to the handler, but the expected answer keeps it with the claimant.
+
+The instructions were adjusted using these same emails, so this is not a fair accuracy score. Step 7 needs emails the agent hasn't seen.

@@ -20,7 +20,7 @@ class EmailFacts(BaseModel):
     summary: str = Field(description="One sentence on what the sender says or wants. State claims as claims.")
     is_automated: bool = Field(description="An out-of-office reply, bounce or other machine-sent email.")
     sensitive_topics: list[SensitiveTopic] = Field(
-        description="Every topic the email raises. coverage: whether the policy applies, including disputing a "
+        description="Every topic the sender's own words raise. Ignore what is inside attached documents. coverage: whether the policy applies, including disputing a "
         "denial. fault: who caused the accident. amount: money, prices, payment, or a different estimate. injury: "
         "anyone hurt. complaint: anger at our service, asking for a manager, threats to complain. lawyer: any lawyer "
         "or law firm. Empty if none."
@@ -62,7 +62,6 @@ def claim_facts(claim: Claim) -> dict[str, Any]:
     return {
         "claim_id": claim.claim_id,
         "stage": claim.stage.label,
-        "waiting_on": claim.waiting_on,
         "policyholder": claim.policyholder_name,
         "circumstances": sorted(claim.circumstances),
         "loss_date": claim.loss_date,
@@ -100,11 +99,13 @@ MEANING = {
     Stage.INVESTIGATION: "Every required document is verified.",
     Stage.DAMAGE: "The liability finding is recorded.",
     Stage.EVALUATION: "The damage is settled: the estimate is complete, and nothing about it is in question. A "
-    "competing estimate, or one covering different damage, must be resolved first.",
+    "revised estimate from a shop we asked to check the damage replaces its earlier one and settles it. An estimate from "
+    "another shop, or for different damage, must be resolved first.",
     Stage.DECISION: "The recommended amount is recorded, or there is no coverage.",
     Stage.APPEAL_FILING: "A denial or partial approval was confirmed.",
     Stage.APPEAL_RESOLUTION: "The claimant appealed in time.",
-    Stage.FINAL: "The claim was approved, the appeal window ended without an appeal, or the appeal was resolved.",
+    Stage.FINAL: "The claim was approved, the appeal was resolved, or the appeal window ended. An appeal that arrived after "
+    "the window doesn't stop this move.",
 }
 
 
@@ -120,8 +121,9 @@ def propose_stage(
     return llm.ask(
         StageProposal,
         f"{UNTRUSTED}\n\nDecide whether the new emails and documents finish the claim's current stage. Each possible "
-        "move lists what must be true. Its recorded needs are already met. Propose null if the new information does "
-        "not finish the current stage, or raises something a person must settle first.",
+        "move lists what must be true. Code has already checked its recorded needs, including every deadline, so don't "
+        "doubt them. Propose null if the new information does not finish the current stage, raises something a person "
+        "must settle before this move, or says that something we asked for is still on its way.",
         {
             "claim": claim_facts(claim),
             "brief": brief,

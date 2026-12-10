@@ -52,8 +52,9 @@ def _letter(contact: Contact, *parts: str) -> str:
 
 
 def _item(document: dict[str, Any]) -> str:
-    _, _, instructions = document["instructions"].partition("\n")  # the first line only repeats the title
-    return f"{document['name'].upper()}\n{instructions.strip()}"
+    """Leaves out the title line and "Needed ...", because code already knows this claim needs it."""
+    lines = [line.strip() for line in document["instructions"].splitlines()[1:]]
+    return "\n".join([document["name"].upper(), *(line for line in lines if line and not line.startswith("Needed "))])
 
 
 def _names(names: list[str]) -> str:

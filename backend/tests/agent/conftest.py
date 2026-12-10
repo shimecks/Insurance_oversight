@@ -1,0 +1,67 @@
+import shutil
+
+import pytest
+from langchain_core.embeddings import DeterministicFakeEmbedding
+from langchain_core.vectorstores import InMemoryVectorStore
+
+from claims.agent import AgentContext, tracing
+from claims.agent.steps import EmailFacts, Reply, StageProposal
+from claims.data import ClaimStore, load_dataset
+from claims.knowledge.chunks import load_chunks
+from claims.rules import SimulatedClock, load_config
+
+READING = {
+    "summary": "The sender wrote to us.", "is_automated": False, "sensitive_topics": [], "asks_what_is_needed": False,
+    "other_questions": [], "next_actor": "handler", "appeals_decision": False, "policy_number": None, "unsure": False,
+    "brief": "Updated brief.",
+}
+
+
+class FakeLlm:
+    """Gives scripted answers and remembers what it was asked."""
+
+    def __init__(self):
+        self.readings: dict[str, dict] = {}  # by the email's text
+        self.stage: dict = {"to_stage": None, "evidence": "Nothing new.", "confidence": 0.9}
+        self.reply: dict = {"type": "other", "body": "Dear claimant, a written reply."}
+        self.asked: list[tuple[type, dict]] = []
+        self.failures = 0
+
+    def ask(self, schema, instructions, facts):
+        self.asked.append((schema, facts))
+        if self.failures:
+            self.failures -= 1
+            raise TimeoutError("The provider timed out")
+        if schema is EmailFacts:
+            return EmailFacts(**READING | self.readings.get(facts["new_email"]["body"], {}))
+        return schema(**{StageProposal: self.stage, Reply: self.reply}[schema])
+
+    def times(self, schema) -> int:
+        return sum(asked is schema for asked, _ in self.asked)
+
+    def facts(self, schema) -> dict:
+        return next(facts for asked, facts in reversed(self.asked) if asked is schema)
+
+
+@pytest.fixture(scope="session")
+def loaded(tmp_path_factory):
+    path = tmp_path_factory.mktemp("data") / "claims.db"
+    load_dataset(path)
+    return path
+
+
+@pytest.fixture(scope="session")
+def policies():
+    return InMemoryVectorStore.from_documents(load_chunks(), DeterministicFakeEmbedding(size=32))
+
+
+@pytest.fixture
+def context(loaded, policies, tmp_path, monkeypatch):
+    monkeypatch.setattr(tracing, "tracing_is_on", lambda: False)
+    path = shutil.copy(loaded, tmp_path / "claims.db")
+    store = ClaimStore(path)
+    yield AgentContext(
+        store=store, llm=FakeLlm(), policies=policies, clock=SimulatedClock(store.get_simulation().now),
+        config=load_config(),
+    )
+    store.close()
