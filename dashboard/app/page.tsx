@@ -34,8 +34,8 @@ export default async function PipelinePage({ searchParams }: PageProps<"/">) {
       <div className="page-head">
         <h1>
           {pastLimit === 0
-            ? `All ${plural(inView.length, "open claim")} are within their limits`
-            : `${pastLimit} of ${plural(inView.length, "open claim")} past the limit`}
+            ? `All ${plural(inView.length, "open claim")} are within their limits and deadlines`
+            : `${pastLimit} of ${plural(inView.length, "open claim")} past a limit or deadline`}
         </h1>
         <nav className="filters" aria-label="Filter by status">
           <Link href={href(ownId ? "" : handler, "")} aria-current={!status ? "true" : undefined}>
@@ -91,7 +91,7 @@ export default async function PipelinePage({ searchParams }: PageProps<"/">) {
               </section>
             );
           })}
-          <p className="limit-line"><span>Past the limit above this line</span></p>
+          <p className="limit-line"><span>Past a limit or deadline above this line</span></p>
         </div>
       </div>
     </>

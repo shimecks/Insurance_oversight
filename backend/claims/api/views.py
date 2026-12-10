@@ -4,7 +4,17 @@ from collections.abc import Iterable, Mapping
 
 from claims.api.schemas import ClaimCard, ClaimDetail, DocumentLine, StageInfo, TimelineEntry
 from claims.knowledge.checklist import check_documents, load_requirements
-from claims.models import Assessment, Claim, ClaimBrief, Document, Stage, TimelineEvent, User
+from claims.models import (
+    ActionKind,
+    Assessment,
+    Claim,
+    ClaimBrief,
+    Document,
+    Stage,
+    TimelineEvent,
+    TimelineKind,
+    User,
+)
 
 
 def stage_info(stage: Stage) -> StageInfo:
@@ -59,6 +69,13 @@ def document_lines(claim: Claim, documents: Iterable[Document]) -> list[Document
     return lines + [line(kind, status, False) for kind, status in extras.items()]
 
 
+def _summary(event: TimelineEvent) -> str:
+    """Say who was alerted, because the handler and manager can get the same alert."""
+    alerted = {ActionKind.ALERT_HANDLER: "Handler alerted", ActionKind.ALERT_MANAGER: "Manager alerted"}
+    who = alerted.get(event.data.get("action")) if event.kind is TimelineKind.ALERT else None
+    return f"{who}: {event.summary}" if who else event.summary
+
+
 def claim_detail(
     claim: Claim,
     assessment: Assessment,
@@ -86,7 +103,7 @@ def claim_detail(
                 occurred_at=event.occurred_at,
                 kind=event.kind,
                 actor=names.get(event.actor, event.actor),
-                summary=event.summary,
+                summary=_summary(event),
             )
             for event in reversed(sorted(timeline, key=lambda event: event.occurred_at))
         ],

@@ -9,7 +9,7 @@ from claims.rules import assess, load_config
 
 _SEVERITY = list(ClaimStatus)
 # Automatic follow-ups are not here: the claim agent sends those.
-_ALERTS = {ActionKind.ALERT_HANDLER: "Handler alerted", ActionKind.ALERT_MANAGER: "Manager alerted"}
+_ALERTS = {ActionKind.ALERT_HANDLER, ActionKind.ALERT_MANAGER}
 
 
 class NoData(Exception):
@@ -89,7 +89,7 @@ class Simulator:
                         occurred_at=self.now,
                         kind=TimelineKind.ALERT,
                         actor="system",
-                        summary=f"{_ALERTS[action.kind]}: {action.reason}",
+                        summary=action.reason,
                         data={"action": action.kind.value},
                     )
                 )

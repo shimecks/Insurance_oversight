@@ -2,9 +2,10 @@
 
 Shows the claims manager which claims have gone quiet and why. All statuses come from the stale engine through the API. Nothing here applies a business rule.
 
-Set up the backend first, as described in `CLAUDE.md`. Then start the API from `backend/`:
+Set up the backend first, as described in `CLAUDE.md`. Then load the demo data and start the API from `backend/`:
 
 ```powershell
+.venv\Scripts\python -m claims.data load
 .venv\Scripts\python -m uvicorn claims.api.app:app
 ```
 
