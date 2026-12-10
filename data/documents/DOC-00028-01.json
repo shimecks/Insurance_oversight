@@ -1,0 +1,55 @@
+{
+  "document_id": "DOC-00028-01",
+  "claim_id": "CLM-2026-00028",
+  "type": "claim_form",
+  "source_file": "claim_form_00028_01.pdf",
+  "received_at": "2026-12-07T15:10:00Z",
+  "verification": "pending",
+  "verification_set_by": "system",
+  "verification_reason": "claim_id does not match the claim",
+  "fields": {
+    "claim_id": {
+      "value": "CLM-2026-00082",
+      "confidence": 0.93
+    },
+    "policy_number": {
+      "value": "PA-701036",
+      "confidence": 0.97
+    },
+    "loss_date": {
+      "value": "2026-11-24",
+      "confidence": 0.96
+    },
+    "loss_time": {
+      "value": "17:40",
+      "confidence": 0.95
+    },
+    "loss_location": {
+      "value": "Abbey Road, Northfield",
+      "confidence": 0.98
+    },
+    "description": {
+      "value": "Someone spray-painted my car on Abbey Road on November 24.",
+      "confidence": 0.98
+    },
+    "vehicle_use": {
+      "value": "Personal",
+      "confidence": 0.97
+    },
+    "people_involved": {
+      "value": [
+        "Philip Grant"
+      ],
+      "confidence": 0.92
+    },
+    "signature": {
+      "value": true,
+      "confidence": 0.93
+    },
+    "signed_date": {
+      "value": "2026-12-06",
+      "confidence": 0.94
+    }
+  },
+  "text": "CLAIM FORM\nClaim id: CLM-2026-00082\nPolicy number: PA-701036\nLoss date: 2026-11-24\nLoss time: 17:40\nLoss location: Abbey Road, Northfield\nDescription: Someone spray-painted my car on Abbey Road on November 24.\nVehicle use: Personal\nPeople involved: Philip Grant\nSignature: Yes\nSigned date: 2026-12-06"
+}

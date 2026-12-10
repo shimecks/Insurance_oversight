@@ -1,0 +1,25 @@
+{
+  "document_id": "DOC-00030-02",
+  "claim_id": "CLM-2026-00030",
+  "type": "drivers_license",
+  "source_file": "drivers_license_00030_02.pdf",
+  "received_at": "2026-11-24T14:30:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "driver_name": {
+      "value": "Stephen Rourke",
+      "confidence": 0.97
+    },
+    "license_number": {
+      "value": "S4118390",
+      "confidence": 0.96
+    },
+    "expiry_date": {
+      "value": "2029-05-31",
+      "confidence": 0.98
+    }
+  },
+  "text": "DRIVER'S LICENSE\nDriver name: Stephen Rourke\nLicense number: S4118390\nExpiry date: 2029-05-31"
+}

@@ -1,0 +1,25 @@
+{
+  "document_id": "DOC-00004-03",
+  "claim_id": "CLM-2026-00004",
+  "type": "damage_photos",
+  "source_file": "damage_photos_00004_03.pdf",
+  "received_at": "2026-09-22T16:40:00Z",
+  "verification": "verified",
+  "verification_set_by": "tom",
+  "verification_reason": null,
+  "fields": {
+    "photo_count": {
+      "value": 6,
+      "confidence": 0.97
+    },
+    "license_plate": {
+      "value": "SYN-104",
+      "confidence": 0.95
+    },
+    "odometer": {
+      "value": 26480,
+      "confidence": 0.98
+    }
+  },
+  "text": "PHOTOS OF THE DAMAGE\nPhoto count: 6\nLicense plate: SYN-104\nOdometer: 26480"
+}

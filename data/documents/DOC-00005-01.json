@@ -1,0 +1,55 @@
+{
+  "document_id": "DOC-00005-01",
+  "claim_id": "CLM-2026-00005",
+  "type": "claim_form",
+  "source_file": "claim_form_00005_01.pdf",
+  "received_at": "2026-09-17T12:30:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "claim_id": {
+      "value": "CLM-2026-00005",
+      "confidence": 0.96
+    },
+    "policy_number": {
+      "value": "PA-700185",
+      "confidence": 0.96
+    },
+    "loss_date": {
+      "value": "2026-09-04",
+      "confidence": 0.99
+    },
+    "loss_time": {
+      "value": "17:40",
+      "confidence": 0.92
+    },
+    "loss_location": {
+      "value": "Lake Drive, Northfield",
+      "confidence": 0.99
+    },
+    "description": {
+      "value": "Hail on September 4 dented the hood and roof of my car while it was parked on Lake Drive.",
+      "confidence": 0.93
+    },
+    "vehicle_use": {
+      "value": "Personal",
+      "confidence": 0.94
+    },
+    "people_involved": {
+      "value": [
+        "Janet Kowalski"
+      ],
+      "confidence": 0.95
+    },
+    "signature": {
+      "value": true,
+      "confidence": 0.94
+    },
+    "signed_date": {
+      "value": "2026-09-16",
+      "confidence": 0.97
+    }
+  },
+  "text": "CLAIM FORM\nClaim id: CLM-2026-00005\nPolicy number: PA-700185\nLoss date: 2026-09-04\nLoss time: 17:40\nLoss location: Lake Drive, Northfield\nDescription: Hail on September 4 dented the hood and roof of my car while it was parked on Lake Drive.\nVehicle use: Personal\nPeople involved: Janet Kowalski\nSignature: Yes\nSigned date: 2026-09-16"
+}

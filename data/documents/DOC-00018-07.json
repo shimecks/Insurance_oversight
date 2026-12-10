@@ -1,0 +1,25 @@
+{
+  "document_id": "DOC-00018-07",
+  "claim_id": "CLM-2026-00018",
+  "type": "odometer_statement",
+  "source_file": "odometer_statement_00018_07.pdf",
+  "received_at": "2026-11-20T20:40:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "vin": {
+      "value": "1SYN26TEST0000018",
+      "confidence": 0.92
+    },
+    "mileage": {
+      "value": 45660,
+      "confidence": 0.97
+    },
+    "signature": {
+      "value": true,
+      "confidence": 0.97
+    }
+  },
+  "text": "ODOMETER DISCLOSURE STATEMENT\nVin: 1SYN26TEST0000018\nMileage: 45660\nSignature: Yes"
+}

@@ -4,7 +4,7 @@ from typing import Any
 
 from pydantic import AwareDatetime
 
-from claims.models import Claim, ClaimBrief, ClaimId, Document, Email, Model, Team, TimelineEvent, User
+from claims.models import Claim, ClaimBrief, ClaimId, Document, Email, EmailDraft, Model, Team, TimelineEvent, User
 
 
 class ClaimSummary(Model):
@@ -30,10 +30,10 @@ class ResponseTime(Model):
 
 
 class Simulation(Model):
-    """The simulator's current time and the limits it has changed."""
+    """The simulator's current time and the rule limits changed from the defaults."""
 
     now: AwareDatetime
-    limits: dict[str, Any] = {}
+    limits: dict[str, Any] = {}  # RulesConfig fields, applied with `load_config().evolve(**limits)`
 
 
 class Dataset(Model):
@@ -46,5 +46,6 @@ class Dataset(Model):
     documents: tuple[Document, ...] = ()
     emails: tuple[Email, ...] = ()
     new_emails: tuple[Email, ...] = ()  # arrived, but no agent has processed them
+    drafts: tuple[EmailDraft, ...] = ()
     events: tuple[TimelineEvent, ...] = ()
     simulation: Simulation

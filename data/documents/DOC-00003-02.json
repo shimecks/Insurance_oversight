@@ -1,0 +1,25 @@
+{
+  "document_id": "DOC-00003-02",
+  "claim_id": "CLM-2026-00003",
+  "type": "drivers_license",
+  "source_file": "drivers_license_00003_02.pdf",
+  "received_at": "2026-09-08T22:20:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "driver_name": {
+      "value": "Renee Caldwell",
+      "confidence": 0.98
+    },
+    "license_number": {
+      "value": "S4101839",
+      "confidence": 0.99
+    },
+    "expiry_date": {
+      "value": "2029-05-31",
+      "confidence": 0.97
+    }
+  },
+  "text": "DRIVER'S LICENSE\nDriver name: Renee Caldwell\nLicense number: S4101839\nExpiry date: 2029-05-31"
+}

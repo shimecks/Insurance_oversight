@@ -1,0 +1,25 @@
+{
+  "document_id": "DOC-00007-02",
+  "claim_id": "CLM-2026-00007",
+  "type": "drivers_license",
+  "source_file": "drivers_license_00007_02.pdf",
+  "received_at": "2026-09-25T16:15:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "driver_name": {
+      "value": "Denise Whitaker",
+      "confidence": 0.97
+    },
+    "license_number": {
+      "value": "S4104291",
+      "confidence": 0.93
+    },
+    "expiry_date": {
+      "value": "2029-05-31",
+      "confidence": 0.98
+    }
+  },
+  "text": "DRIVER'S LICENSE\nDriver name: Denise Whitaker\nLicense number: S4104291\nExpiry date: 2029-05-31"
+}

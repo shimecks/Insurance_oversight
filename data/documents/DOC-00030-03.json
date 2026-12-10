@@ -1,0 +1,25 @@
+{
+  "document_id": "DOC-00030-03",
+  "claim_id": "CLM-2026-00030",
+  "type": "damage_photos",
+  "source_file": "damage_photos_00030_03.pdf",
+  "received_at": "2026-11-24T14:30:00Z",
+  "verification": "verified",
+  "verification_set_by": "luke",
+  "verification_reason": null,
+  "fields": {
+    "photo_count": {
+      "value": 6,
+      "confidence": 0.96
+    },
+    "license_plate": {
+      "value": "SYN-130",
+      "confidence": 0.98
+    },
+    "odometer": {
+      "value": 62100,
+      "confidence": 0.99
+    }
+  },
+  "text": "PHOTOS OF THE DAMAGE\nPhoto count: 6\nLicense plate: SYN-130\nOdometer: 62100"
+}

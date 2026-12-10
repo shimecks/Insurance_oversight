@@ -1,0 +1,25 @@
+{
+  "document_id": "DOC-00004-02",
+  "claim_id": "CLM-2026-00004",
+  "type": "drivers_license",
+  "source_file": "drivers_license_00004_02.pdf",
+  "received_at": "2026-09-22T16:40:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "driver_name": {
+      "value": "Omar Siddiqui",
+      "confidence": 0.96
+    },
+    "license_number": {
+      "value": "S4102452",
+      "confidence": 0.95
+    },
+    "expiry_date": {
+      "value": "2029-05-31",
+      "confidence": 0.99
+    }
+  },
+  "text": "DRIVER'S LICENSE\nDriver name: Omar Siddiqui\nLicense number: S4102452\nExpiry date: 2029-05-31"
+}

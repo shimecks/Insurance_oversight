@@ -1,0 +1,55 @@
+{
+  "document_id": "DOC-00010-01",
+  "claim_id": "CLM-2026-00010",
+  "type": "claim_form",
+  "source_file": "claim_form_00010_01.pdf",
+  "received_at": "2026-11-25T15:05:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "claim_id": {
+      "value": "CLM-2026-00010",
+      "confidence": 0.93
+    },
+    "policy_number": {
+      "value": "PA-700370",
+      "confidence": 0.93
+    },
+    "loss_date": {
+      "value": "2026-11-18",
+      "confidence": 0.94
+    },
+    "loss_time": {
+      "value": "17:40",
+      "confidence": 0.97
+    },
+    "loss_location": {
+      "value": "Market Street, Northfield",
+      "confidence": 0.94
+    },
+    "description": {
+      "value": "A delivery van backed into my car on Market Street on November 18.",
+      "confidence": 0.95
+    },
+    "vehicle_use": {
+      "value": "Personal",
+      "confidence": 0.92
+    },
+    "people_involved": {
+      "value": [
+        "Kenji Morita"
+      ],
+      "confidence": 0.99
+    },
+    "signature": {
+      "value": true,
+      "confidence": 0.99
+    },
+    "signed_date": {
+      "value": "2026-11-24",
+      "confidence": 0.99
+    }
+  },
+  "text": "CLAIM FORM\nClaim id: CLM-2026-00010\nPolicy number: PA-700370\nLoss date: 2026-11-18\nLoss time: 17:40\nLoss location: Market Street, Northfield\nDescription: A delivery van backed into my car on Market Street on November 18.\nVehicle use: Personal\nPeople involved: Kenji Morita\nSignature: Yes\nSigned date: 2026-11-24"
+}

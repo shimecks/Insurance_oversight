@@ -1,0 +1,31 @@
+{
+  "document_id": "DOC-00018-08",
+  "claim_id": "CLM-2026-00018",
+  "type": "power_of_attorney",
+  "source_file": "power_of_attorney_00018_08.pdf",
+  "received_at": "2026-11-20T20:40:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "claim_id": {
+      "value": "CLM-2026-00018",
+      "confidence": 0.96
+    },
+    "vin": {
+      "value": "1SYN26TEST0000018",
+      "confidence": 0.98
+    },
+    "owner_names": {
+      "value": [
+        "George Okafor"
+      ],
+      "confidence": 0.96
+    },
+    "signature": {
+      "value": true,
+      "confidence": 0.92
+    }
+  },
+  "text": "POWER OF ATTORNEY FORM\nClaim id: CLM-2026-00018\nVin: 1SYN26TEST0000018\nOwner names: George Okafor\nSignature: Yes"
+}

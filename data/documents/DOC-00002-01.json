@@ -1,0 +1,55 @@
+{
+  "document_id": "DOC-00002-01",
+  "claim_id": "CLM-2026-00002",
+  "type": "claim_form",
+  "source_file": "claim_form_00002_01.pdf",
+  "received_at": "2026-10-27T17:05:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "claim_id": {
+      "value": "CLM-2026-00002",
+      "confidence": 0.95
+    },
+    "policy_number": {
+      "value": "PA-700074",
+      "confidence": 0.99
+    },
+    "loss_date": {
+      "value": "2026-10-16",
+      "confidence": 0.99
+    },
+    "loss_time": {
+      "value": "17:40",
+      "confidence": 0.92
+    },
+    "loss_location": {
+      "value": "Route 9, Millbrook",
+      "confidence": 0.96
+    },
+    "description": {
+      "value": "I slid into a guardrail on Route 9 on October 16. Nobody was hurt. The front right corner is damaged.",
+      "confidence": 0.95
+    },
+    "vehicle_use": {
+      "value": "Personal",
+      "confidence": 0.92
+    },
+    "people_involved": {
+      "value": [
+        "Peter Lindqvist"
+      ],
+      "confidence": 0.92
+    },
+    "signature": {
+      "value": true,
+      "confidence": 0.94
+    },
+    "signed_date": {
+      "value": "2026-10-26",
+      "confidence": 0.99
+    }
+  },
+  "text": "CLAIM FORM\nClaim id: CLM-2026-00002\nPolicy number: PA-700074\nLoss date: 2026-10-16\nLoss time: 17:40\nLoss location: Route 9, Millbrook\nDescription: I slid into a guardrail on Route 9 on October 16. Nobody was hurt. The front right corner is damaged.\nVehicle use: Personal\nPeople involved: Peter Lindqvist\nSignature: Yes\nSigned date: 2026-10-26"
+}

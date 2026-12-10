@@ -1,0 +1,55 @@
+{
+  "document_id": "DOC-00019-01",
+  "claim_id": "CLM-2026-00019",
+  "type": "claim_form",
+  "source_file": "claim_form_00019_01.pdf",
+  "received_at": "2026-11-25T18:00:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "claim_id": {
+      "value": "CLM-2026-00019",
+      "confidence": 0.92
+    },
+    "policy_number": {
+      "value": "PA-700703",
+      "confidence": 0.96
+    },
+    "loss_date": {
+      "value": "2026-11-17",
+      "confidence": 0.94
+    },
+    "loss_time": {
+      "value": "17:40",
+      "confidence": 0.97
+    },
+    "loss_location": {
+      "value": "Chapel Street, Eastbrook",
+      "confidence": 0.99
+    },
+    "description": {
+      "value": "My car was hit on Chapel Street on November 17 and the driver fled. It was towed that night.",
+      "confidence": 0.96
+    },
+    "vehicle_use": {
+      "value": "Personal",
+      "confidence": 0.99
+    },
+    "people_involved": {
+      "value": [
+        "Yvonne Castellano"
+      ],
+      "confidence": 0.94
+    },
+    "signature": {
+      "value": true,
+      "confidence": 0.99
+    },
+    "signed_date": {
+      "value": "2026-11-24",
+      "confidence": 0.92
+    }
+  },
+  "text": "CLAIM FORM\nClaim id: CLM-2026-00019\nPolicy number: PA-700703\nLoss date: 2026-11-17\nLoss time: 17:40\nLoss location: Chapel Street, Eastbrook\nDescription: My car was hit on Chapel Street on November 17 and the driver fled. It was towed that night.\nVehicle use: Personal\nPeople involved: Yvonne Castellano\nSignature: Yes\nSigned date: 2026-11-24"
+}

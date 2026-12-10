@@ -1,0 +1,29 @@
+{
+  "document_id": "DOC-00009-04",
+  "claim_id": "CLM-2026-00009",
+  "type": "police_report",
+  "source_file": "police_report_00009_04.pdf",
+  "received_at": "2026-11-03T15:20:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "report_number": {
+      "value": "26-50819",
+      "confidence": 0.94
+    },
+    "police_department": {
+      "value": "Millbrook Police",
+      "confidence": 0.98
+    },
+    "loss_date": {
+      "value": "2026-10-23",
+      "confidence": 0.92
+    },
+    "vin": {
+      "value": "1SYN26TEST0000009",
+      "confidence": 0.96
+    }
+  },
+  "text": "POLICE REPORT\nReport number: 26-50819\nPolice department: Millbrook Police\nLoss date: 2026-10-23\nVin: 1SYN26TEST0000009"
+}

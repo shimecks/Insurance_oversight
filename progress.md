@@ -47,3 +47,46 @@ The job queue and claim lock are interfaces only. Step 6 writes the working vers
 4. **Leaving stage 4:** every required document must be verified.
 
 `ARCHITECTURE.md` includes all four.
+
+## Step 2. Synthetic data and database
+
+**Status:** built and committed on `worktree-synthetic-data`, not merged into `main`. All 383 tests pass, including the work merged from `main` (December 9, 2026).
+
+### What was built
+
+| Part | Where |
+|---|---|
+| Database tables (SQLite) and the `ClaimStore` that reads and writes them | `backend/claims/data/tables.py`, `store.py` |
+| Format of the claim files | `backend/claims/data/scenarios.py` |
+| Replay that turns claim histories into records | `backend/claims/data/replay.py` |
+| Document generator | `backend/claims/data/documents.py` |
+| 5 handlers, 40 claims, 152 documents, 16 new emails and their expected answers | `data/` |
+
+### How to use it
+
+- Run `python -m claims.data load` from `backend/` to create or reset `data/claims.db`. From code, call `load_dataset(path)`.
+- Read and write through `ClaimStore`. Other steps write no SQL.
+- Save a claim or draft change with `append_event(event, claim, draft)`. All of it is saved together, and a repeated `key` changes nothing, so retries are safe.
+- When a handler answers an email, put its ID in the event's `data["answers_email_id"]`. Response times depend on it.
+- New emails have no claim ID. Call `mark_email_processed(email_id, claim_id)` once the claim is matched.
+- `data/expected/emails.yaml` holds the right answers for the evaluation. The agent must never read it.
+
+`data/README.md` lists the planted cases and explains how to edit a claim.
+
+### How the data stays correct
+
+- Loading replays each claim through `claims.rules`, so a history that breaks a rule can't load.
+- The stale engine creates the past follow-ups and alerts.
+- The real document check sets each document's status, except where a handler decided.
+- Tests check every claim's starting status and the planted cases.
+
+### Choices the plan didn't settle
+
+- The simulated clock starts on Wednesday, December 9, 2026 at 9:00 a.m. New York time, just before the daily run. That first run has new follow-ups and alerts to send.
+- An email with no claim ID goes to human review, even if the sender's address matches a claim.
+- Each table row stores the whole model as JSON, so a new model field needs no table change.
+
+### Not covered
+
+- No claim uses the new stage 3 to stage 8 route for a claim without coverage.
+- The expected answers were written by the same author as the emails, so someone else should review them before step 7 reports accuracy.

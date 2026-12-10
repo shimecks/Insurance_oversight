@@ -1,0 +1,55 @@
+{
+  "document_id": "DOC-00007-01",
+  "claim_id": "CLM-2026-00007",
+  "type": "claim_form",
+  "source_file": "claim_form_00007_01.pdf",
+  "received_at": "2026-09-25T16:15:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "claim_id": {
+      "value": "CLM-2026-00007",
+      "confidence": 0.95
+    },
+    "policy_number": {
+      "value": "PA-700259",
+      "confidence": 0.95
+    },
+    "loss_date": {
+      "value": "2026-09-16",
+      "confidence": 0.96
+    },
+    "loss_time": {
+      "value": "17:40",
+      "confidence": 0.95
+    },
+    "loss_location": {
+      "value": "Harbor Road, Eastbrook",
+      "confidence": 0.92
+    },
+    "description": {
+      "value": "I hit a parked trailer on Harbor Road on September 16 while making a delivery.",
+      "confidence": 0.92
+    },
+    "vehicle_use": {
+      "value": "Paid delivery",
+      "confidence": 0.95
+    },
+    "people_involved": {
+      "value": [
+        "Denise Whitaker"
+      ],
+      "confidence": 0.94
+    },
+    "signature": {
+      "value": true,
+      "confidence": 0.93
+    },
+    "signed_date": {
+      "value": "2026-09-24",
+      "confidence": 0.96
+    }
+  },
+  "text": "CLAIM FORM\nClaim id: CLM-2026-00007\nPolicy number: PA-700259\nLoss date: 2026-09-16\nLoss time: 17:40\nLoss location: Harbor Road, Eastbrook\nDescription: I hit a parked trailer on Harbor Road on September 16 while making a delivery.\nVehicle use: Paid delivery\nPeople involved: Denise Whitaker\nSignature: Yes\nSigned date: 2026-09-24"
+}

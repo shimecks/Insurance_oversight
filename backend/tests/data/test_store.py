@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from claims.data import ClaimStore, Dataset, Simulation
-from claims.models import Claim, ClaimBrief, Document, Email, Stage, Team, TimelineEvent, User
+from claims.models import Claim, ClaimBrief, Document, Email, EmailDraft, Stage, Team, TimelineEvent, User
 
 NOW = datetime(2026, 12, 9, 15, tzinfo=UTC)
 CLAIM = "CLM-2026-00041"
@@ -31,6 +31,14 @@ def email(email_id, sent_at=NOW, **changes):
 def event(key, occurred_at=NOW, **changes):
     defaults = {"claim_id": CLAIM, "kind": "note", "actor": "ana", "summary": key}
     return TimelineEvent(key=key, occurred_at=occurred_at, **(defaults | changes))
+
+
+def draft(draft_id, created_at=NOW, **changes):
+    defaults = {
+        "claim_id": CLAIM, "type": "other", "to_address": "sam@example.com", "subject": CLAIM, "body": "Hello",
+        "route": "handler", "status": "awaiting_handler",
+    }
+    return EmailDraft(draft_id=draft_id, created_at=created_at, **(defaults | changes))
 
 
 def document(document_id, received_at=NOW, **changes):
@@ -107,6 +115,25 @@ def test_a_repeated_event_changes_nothing(store):
     assert len(detail.timeline) == 1
 
 
+def test_drafts_are_saved_updated_and_listed_oldest_first(store):
+    other = "CLM-2026-00043"
+    store.replace_all(dataset(claims=[claim(), claim(other, team_id="team-2")]))
+    for item in (draft("R2", NOW + HOUR), draft("R1"), draft("R3", claim_id=other)):
+        store.save_draft(item)
+    store.save_draft(draft("R1", status="sent"))
+    assert store.get_draft("R1").status == "sent"
+    assert store.get_draft("R9") is None
+    assert [d.draft_id for d in store.list_drafts(claim_id=CLAIM)] == ["R1", "R2"]
+    assert [d.draft_id for d in store.list_drafts(team_id="team-2")] == ["R3"]
+    assert len(store.list_drafts()) == 3
+
+
+def test_a_retry_cannot_create_a_second_draft(store):
+    assert store.append_event(event("draft-1"), draft=draft("R1")) is True
+    assert store.append_event(event("draft-1"), draft=draft("R2")) is False
+    assert [d.draft_id for d in store.list_drafts()] == ["R1"]
+
+
 def test_an_event_cannot_update_another_claim(store):
     with pytest.raises(ValueError, match="can't update"):
         store.append_event(event("move-1"), claim("CLM-2026-00042"))
@@ -121,7 +148,10 @@ def test_parallel_writers_record_an_event_once(store):
 def test_new_emails_wait_until_processed(store):
     store.replace_all(dataset(emails=[email("E1")], new_emails=[email("E3", NOW + HOUR), email("E2", claim_id=None)]))
     assert [e.email_id for e in store.list_new_emails()] == ["E2", "E3"]
-    store.mark_email_processed("E2")
+    store.mark_email_processed("E2", CLAIM)
+    assert [e.email_id for e in store.get_claim(CLAIM).emails] == ["E1", "E2", "E3"]
+    with pytest.raises(KeyError, match="Unknown"):
+        store.mark_email_processed("E9")
     assert store.add_email(email("E4", NOW + 2 * HOUR), is_new=True) is True
     assert store.add_email(email("E4"), is_new=True) is False
     assert [e.email_id for e in store.list_new_emails()] == ["E3", "E4"]

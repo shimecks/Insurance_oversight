@@ -1,0 +1,55 @@
+{
+  "document_id": "DOC-00021-01",
+  "claim_id": "CLM-2026-00021",
+  "type": "claim_form",
+  "source_file": "claim_form_00021_01.pdf",
+  "received_at": "2026-11-19T22:20:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "claim_id": {
+      "value": "CLM-2026-00021",
+      "confidence": 0.92
+    },
+    "policy_number": {
+      "value": "PA-700777",
+      "confidence": 0.92
+    },
+    "loss_date": {
+      "value": "2026-11-10",
+      "confidence": 0.96
+    },
+    "loss_time": {
+      "value": "17:40",
+      "confidence": 0.95
+    },
+    "loss_location": {
+      "value": "Grove Street, Eastbrook",
+      "confidence": 0.95
+    },
+    "description": {
+      "value": "A car turned left into me on Grove Street on November 10. I hurt my shoulder and missed work.",
+      "confidence": 0.93
+    },
+    "vehicle_use": {
+      "value": "Personal",
+      "confidence": 0.94
+    },
+    "people_involved": {
+      "value": [
+        "Fatima Haddad"
+      ],
+      "confidence": 0.97
+    },
+    "signature": {
+      "value": true,
+      "confidence": 0.93
+    },
+    "signed_date": {
+      "value": "2026-11-18",
+      "confidence": 0.97
+    }
+  },
+  "text": "CLAIM FORM\nClaim id: CLM-2026-00021\nPolicy number: PA-700777\nLoss date: 2026-11-10\nLoss time: 17:40\nLoss location: Grove Street, Eastbrook\nDescription: A car turned left into me on Grove Street on November 10. I hurt my shoulder and missed work.\nVehicle use: Personal\nPeople involved: Fatima Haddad\nSignature: Yes\nSigned date: 2026-11-18"
+}

@@ -1,0 +1,25 @@
+{
+  "document_id": "DOC-00002-02",
+  "claim_id": "CLM-2026-00002",
+  "type": "drivers_license",
+  "source_file": "drivers_license_00002_02.pdf",
+  "received_at": "2026-10-27T17:05:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "driver_name": {
+      "value": "Peter Lindqvist",
+      "confidence": 0.98
+    },
+    "license_number": {
+      "value": "S4101226",
+      "confidence": 0.98
+    },
+    "expiry_date": {
+      "value": "2029-05-31",
+      "confidence": 0.97
+    }
+  },
+  "text": "DRIVER'S LICENSE\nDriver name: Peter Lindqvist\nLicense number: S4101226\nExpiry date: 2029-05-31"
+}

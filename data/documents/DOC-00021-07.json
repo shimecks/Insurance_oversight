@@ -1,0 +1,47 @@
+{
+  "document_id": "DOC-00021-07",
+  "claim_id": "CLM-2026-00021",
+  "type": "injury_application",
+  "source_file": "injury_application_00021_07.pdf",
+  "received_at": "2026-11-19T22:20:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "claim_id": {
+      "value": "CLM-2026-00021",
+      "confidence": 0.94
+    },
+    "injured_name": {
+      "value": "Fatima Haddad",
+      "confidence": 0.94
+    },
+    "loss_date": {
+      "value": "2026-11-10",
+      "confidence": 0.95
+    },
+    "injury_description": {
+      "value": "Neck and shoulder strain",
+      "confidence": 0.98
+    },
+    "treatment": {
+      "value": "Physical therapy twice a week",
+      "confidence": 0.98
+    },
+    "medical_providers": {
+      "value": [
+        "Lakeside Clinic"
+      ],
+      "confidence": 0.96
+    },
+    "other_insurance": {
+      "value": "None",
+      "confidence": 0.98
+    },
+    "signature": {
+      "value": true,
+      "confidence": 0.98
+    }
+  },
+  "text": "INJURY BENEFITS APPLICATION\nClaim id: CLM-2026-00021\nInjured name: Fatima Haddad\nLoss date: 2026-11-10\nInjury description: Neck and shoulder strain\nTreatment: Physical therapy twice a week\nMedical providers: Lakeside Clinic\nOther insurance: None\nSignature: Yes"
+}

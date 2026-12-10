@@ -1,0 +1,25 @@
+{
+  "document_id": "DOC-00001-02",
+  "claim_id": "CLM-2026-00001",
+  "type": "drivers_license",
+  "source_file": "drivers_license_00001_02.pdf",
+  "received_at": "2026-09-24T18:10:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "driver_name": {
+      "value": "Gloria Mendes",
+      "confidence": 0.99
+    },
+    "license_number": {
+      "value": "S4100613",
+      "confidence": 0.96
+    },
+    "expiry_date": {
+      "value": "2029-05-31",
+      "confidence": 0.96
+    }
+  },
+  "text": "DRIVER'S LICENSE\nDriver name: Gloria Mendes\nLicense number: S4100613\nExpiry date: 2029-05-31"
+}

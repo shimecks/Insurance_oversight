@@ -1,0 +1,55 @@
+{
+  "document_id": "DOC-00008-01",
+  "claim_id": "CLM-2026-00008",
+  "type": "claim_form",
+  "source_file": "claim_form_00008_01.pdf",
+  "received_at": "2026-10-29T13:25:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "claim_id": {
+      "value": "CLM-2026-00008",
+      "confidence": 0.94
+    },
+    "policy_number": {
+      "value": "PA-700296",
+      "confidence": 0.98
+    },
+    "loss_date": {
+      "value": "2026-10-20",
+      "confidence": 0.93
+    },
+    "loss_time": {
+      "value": "17:40",
+      "confidence": 0.98
+    },
+    "loss_location": {
+      "value": "Summit Road, Millbrook",
+      "confidence": 0.97
+    },
+    "description": {
+      "value": "I hit a rock on Summit Road on October 20. The bumper and the exhaust are damaged.",
+      "confidence": 0.97
+    },
+    "vehicle_use": {
+      "value": "Personal",
+      "confidence": 0.98
+    },
+    "people_involved": {
+      "value": [
+        "Marcus Bell"
+      ],
+      "confidence": 0.96
+    },
+    "signature": {
+      "value": true,
+      "confidence": 0.96
+    },
+    "signed_date": {
+      "value": "2026-10-28",
+      "confidence": 0.93
+    }
+  },
+  "text": "CLAIM FORM\nClaim id: CLM-2026-00008\nPolicy number: PA-700296\nLoss date: 2026-10-20\nLoss time: 17:40\nLoss location: Summit Road, Millbrook\nDescription: I hit a rock on Summit Road on October 20. The bumper and the exhaust are damaged.\nVehicle use: Personal\nPeople involved: Marcus Bell\nSignature: Yes\nSigned date: 2026-10-28"
+}

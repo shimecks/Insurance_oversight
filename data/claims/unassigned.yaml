@@ -1,0 +1,41 @@
+# New claims with no handler yet.
+
+- id: 38
+  handler: null
+  name: Tobias Keller
+  vehicle: 2019 BMW X3
+  plate: SYN-138
+  circumstances: [collision]
+  loss_date: 2026-12-05
+  place: Garden Street, Northfield
+  report: "I scraped a parked truck on Garden Street on December 5."
+  brief: "New claim, waiting to be assigned."
+  expect: on_track
+  intake: {opened: 12-07 16:00}
+
+- id: 39
+  handler: null
+  name: Joanna Reed
+  vehicle: 2017 Honda Fit
+  plate: SYN-139
+  circumstances: [weather]
+  loss_date: 2026-12-07
+  place: Valley Road, Eastbrook
+  report: "Snow slid off a roof on Valley Road on December 7 and cracked my rear window."
+  brief: "New claim, waiting to be assigned."
+  expect: on_track
+  intake: {opened: 12-08 10:30}
+
+- id: 40
+  handler: null
+  name: Desmond Clarke
+  vehicle: 2021 Tesla Model 3
+  plate: SYN-140
+  circumstances: [hit_and_run]
+  loss_date: 2026-12-08
+  place: Circle Drive, Millbrook
+  report: "Somebody hit my car on Circle Drive today and left. I do not have my policy number with me."
+  brief: "New claim with no policy number, so it can't leave stage 1 yet."
+  expect: on_track
+  missing: [policy_number]
+  intake: {opened: 12-08 21:40}

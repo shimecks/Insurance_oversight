@@ -1,0 +1,55 @@
+{
+  "document_id": "DOC-00014-01",
+  "claim_id": "CLM-2026-00014",
+  "type": "claim_form",
+  "source_file": "claim_form_00014_01.pdf",
+  "received_at": "2026-11-27T17:50:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "claim_id": {
+      "value": "CLM-2026-00014",
+      "confidence": 0.98
+    },
+    "policy_number": {
+      "value": "PA-700518",
+      "confidence": 0.98
+    },
+    "loss_date": {
+      "value": "2026-11-19",
+      "confidence": 0.96
+    },
+    "loss_time": {
+      "value": "17:40",
+      "confidence": 0.95
+    },
+    "loss_location": {
+      "value": "Route 4, Eastbrook",
+      "confidence": 0.97
+    },
+    "description": {
+      "value": "A car changed lanes into my truck on Route 4 on November 19.",
+      "confidence": 0.92
+    },
+    "vehicle_use": {
+      "value": "Personal",
+      "confidence": 0.95
+    },
+    "people_involved": {
+      "value": [
+        "Isaac Thornton"
+      ],
+      "confidence": 0.97
+    },
+    "signature": {
+      "value": true,
+      "confidence": 0.93
+    },
+    "signed_date": {
+      "value": "2026-11-26",
+      "confidence": 0.96
+    }
+  },
+  "text": "CLAIM FORM\nClaim id: CLM-2026-00014\nPolicy number: PA-700518\nLoss date: 2026-11-19\nLoss time: 17:40\nLoss location: Route 4, Eastbrook\nDescription: A car changed lanes into my truck on Route 4 on November 19.\nVehicle use: Personal\nPeople involved: Isaac Thornton\nSignature: Yes\nSigned date: 2026-11-26"
+}

@@ -1,0 +1,33 @@
+{
+  "document_id": "DOC-00023-02",
+  "claim_id": "CLM-2026-00023",
+  "type": "other_driver_details",
+  "source_file": "other_driver_details_00023_02.pdf",
+  "received_at": "2026-12-01T22:45:00Z",
+  "verification": "verified",
+  "verification_set_by": "luke",
+  "verification_reason": null,
+  "fields": {
+    "other_driver_name": {
+      "value": "Alan Pierce",
+      "confidence": 0.98
+    },
+    "other_driver_phone": {
+      "value": "555-0177",
+      "confidence": 0.93
+    },
+    "other_license_plate": {
+      "value": "SYN-323",
+      "confidence": 0.97
+    },
+    "other_insurer": {
+      "value": "Example Mutual",
+      "confidence": 0.98
+    },
+    "other_policy_number": {
+      "value": "EM-88023",
+      "confidence": 0.96
+    }
+  },
+  "text": "OTHER DRIVER'S DETAILS\nOther driver name: Alan Pierce\nOther driver phone: 555-0177\nOther license plate: SYN-323\nOther insurer: Example Mutual\nOther policy number: EM-88023"
+}

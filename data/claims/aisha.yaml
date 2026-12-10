@@ -1,0 +1,96 @@
+# Aisha Khan: does the work but rarely logs it, so claims look quiet.
+
+- id: 8
+  handler: aisha
+  name: Marcus Bell
+  vehicle: 2015 Dodge Durango
+  plate: SYN-108
+  circumstances: [collision]
+  loss_date: 2026-10-20
+  place: Summit Road, Millbrook
+  report: "I hit a rock on Summit Road on October 20. The bumper and the exhaust are damaged."
+  brief: "Partly approved: the bumper was covered, but the exhaust was worn out. The appeal window is open until January 15."
+  expect: on_track
+  estimate: 3940
+  intake: {opened: 10-21 10:40, assigned: 10-22 09:30, acknowledged: 10-22 16:20, covered: 10-23 13:00}
+  steps:
+    - {at: 10-26 11:00, received: "Where do I get a copy of the police report?", subject: Police report}
+    - {at: 10-27 15:00, sent: "Dear Marcus,\n\nThe records desk at Millbrook Police can give you one.\n\nAisha Khan", subject: Police report, waiting_on: claimant}
+    - {at: 10-29 09:25, received: "Documents attached.", documents: [required]}
+    - {at: 10-30 10:00, move: investigation, why: "All required documents are verified."}
+    - {at: 11-04 14:00, move: damage, why: "Investigation finished.", set: {liability_finding: "Policyholder at fault, single vehicle"}}
+    - {at: 11-06 11:30, move: evaluation, why: "Repair estimate received."}
+    - {at: 11-12 10:10, move: decision, why: "Recommended amount recorded.", set: {recommended_amount: 2600}}
+    - {at: 11-16 15:30, sent: "Dear Marcus,\n\nWe approved $2,600 for the bumper. We could not approve the exhaust, because it failed from wear. You may appeal that part within 60 days.\n\nAisha Khan", subject: Decision on your claim, type: partial_approval, letter: decision, set: {decision: partially_approved}}
+    - {at: 11-16 15:35, move: appeal_filing, waiting_on: claimant, why: "The claim was partly approved and the letter was sent."}
+
+- id: 14
+  handler: aisha
+  name: Isaac Thornton
+  vehicle: 2020 Ram 1500
+  plate: SYN-114
+  circumstances: [collision, other_driver]
+  loss_date: 2026-11-19
+  place: Route 4, Eastbrook
+  report: "A car changed lanes into my truck on Route 4 on November 19."
+  brief: "Lane-change collision. The other driver is at fault and the amount is being worked out."
+  expect: on_track
+  estimate: 5230
+  intake: {opened: 11-20 09:00, assigned: 11-20 14:15, acknowledged: 11-23 09:30, covered: 11-24 11:10}
+  steps:
+    - {at: 11-24 15:00, received: "The other driver gave me only a phone number. What else do you need?", subject: Other driver}
+    - {at: 11-25 14:00, sent: "Dear Isaac,\n\nPlease send their plate number too, and we will find their insurer.\n\nAisha Khan", subject: Other driver, waiting_on: claimant}
+    - {at: 11-27 12:50, received: "All documents are attached.", documents: [required]}
+    - {at: 11-30 09:40, move: investigation, why: "All required documents are verified."}
+    - {at: 12-02 15:00, move: damage, why: "Both statements agree.", set: {liability_finding: "Other driver at fault"}}
+    - {at: 12-04 13:20, move: evaluation, why: "Repair estimate received."}
+
+- id: 15
+  handler: aisha
+  name: Beatriz Fonseca
+  vehicle: 2019 Mercedes GLC
+  plate: SYN-115
+  circumstances: [collision, towing_or_storage]
+  loss_date: 2026-11-13
+  place: Wharf Road, Northfield
+  report: "I hit a loading dock on Wharf Road on November 13. The car was towed to Harbor Street Auto Body."
+  brief: "Loading dock collision. The repair shop has not sent the revised estimate it was asked for on November 23."
+  expect: stale
+  estimate: 9150
+  third_party: {name: Harbor Street Auto Body, email: estimates@harborstreet.example}
+  intake: {opened: 11-16 10:00, assigned: 11-16 15:00, acknowledged: 11-17 09:45, covered: 11-18 10:30}
+  steps:
+    - {at: 11-20 09:15, received: "Please see my documents.", documents: [required]}
+    - {at: 11-20 14:00, move: investigation, why: "All required documents are verified."}
+    - {at: 11-23 13:50, move: damage, why: "Single vehicle and no dispute about fault.", set: {liability_finding: "Policyholder at fault, single vehicle"}}
+    - {at: 11-23 14:00, sent: "Hello,\n\nPlease send a revised estimate that includes the frame check.\n\nAisha Khan", subject: Revised estimate needed, waiting_on: third_party}
+
+- id: 19
+  handler: aisha
+  name: Yvonne Castellano
+  vehicle: 2021 Kia Soul
+  plate: SYN-119
+  circumstances: [hit_and_run, towing_or_storage]
+  loss_date: 2026-11-17
+  place: Chapel Street, Eastbrook
+  report: "My car was hit on Chapel Street on November 17 and the driver fled. It was towed that night."
+  brief: "Hit-and-run with towing. No notes have been logged since the investigation began on November 27."
+  expect: stale
+  estimate: 6075
+  intake: {opened: 11-18 08:40, assigned: 11-18 13:30, acknowledged: 11-19 10:00, covered: 11-20 15:45}
+  steps:
+    - {at: 11-25 13:00, received: "Here is everything, including the towing receipt.", documents: [required]}
+    - {at: 11-27 14:00, move: investigation, why: "All required documents are verified."}
+
+- id: 29
+  handler: aisha
+  name: Mei Zhou
+  vehicle: 2017 Subaru Forester
+  plate: SYN-129
+  circumstances: [weather]
+  loss_date: 2026-11-28
+  place: Ridge Road, Millbrook
+  report: "Strong wind on November 28 blew a fence panel into my car on Ridge Road."
+  brief: "Wind damage from a fence panel. Waiting for Mei to send the documents."
+  expect: due_soon
+  intake: {opened: 11-30 09:30, assigned: 11-30 14:00, acknowledged: 12-01 11:40, covered: 12-02 15:00}

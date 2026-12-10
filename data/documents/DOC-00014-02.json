@@ -1,0 +1,25 @@
+{
+  "document_id": "DOC-00014-02",
+  "claim_id": "CLM-2026-00014",
+  "type": "drivers_license",
+  "source_file": "drivers_license_00014_02.pdf",
+  "received_at": "2026-11-27T17:50:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "driver_name": {
+      "value": "Isaac Thornton",
+      "confidence": 0.97
+    },
+    "license_number": {
+      "value": "S4108582",
+      "confidence": 0.95
+    },
+    "expiry_date": {
+      "value": "2029-05-31",
+      "confidence": 0.98
+    }
+  },
+  "text": "DRIVER'S LICENSE\nDriver name: Isaac Thornton\nLicense number: S4108582\nExpiry date: 2029-05-31"
+}
