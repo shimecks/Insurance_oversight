@@ -90,3 +90,45 @@ The job queue and claim lock are interfaces only. Step 6 writes the working vers
 
 - No claim uses the new stage 3 to stage 8 route for a claim without coverage.
 - The expected answers were written by the same author as the emails, so someone else should review them before step 7 reports accuracy.
+
+## Step 3. Dashboard and its API
+
+**Status:** built and committed on `worktree-dashboard`, not merged into `main`. All 406 backend tests pass, including the merged work from steps 1 and 2 (December 9, 2026). The dashboard passes its lint and type checks, but has no automated tests of its own. Its pages were checked by hand in Chrome.
+
+**Done when:** "Manager can advance time and see claims go stale and escalate." A test checks this on the demo dataset: advancing 14 days takes at least three claims from on track to due soon, stale and escalated, with the manager alert on each timeline.
+
+### What was built
+
+| Part | Where |
+|---|---|
+| API routes | `backend/claims/api/app.py` |
+| Simulator: moves the clock, changes limits, records alerts | `backend/claims/api/simulator.py` |
+| Response formats, and the code that fills them | `backend/claims/api/schemas.py`, `views.py` |
+| Pipeline, claim, handlers and limits pages | `dashboard/app/` |
+| Clock bar and role switcher, shown on every page | `dashboard/components/`, `dashboard/app/layout.tsx` |
+
+### How to use it
+
+1. From `backend/`, load the data with `.venv\Scripts\python -m claims.data load`.
+2. From `backend/`, start the API with `.venv\Scripts\python -m uvicorn claims.api.app:app`.
+3. From `dashboard/`, run `npm install` once, then `npm run dev`, and open http://localhost:3000.
+
+For later steps:
+
+- Every status and reason comes from `assess`. The API and dashboard apply no business rules of their own.
+- `dashboard/lib/types.ts` mirrors `schemas.py`. Change both together.
+- The simulator skips `SEND_FOLLOW_UP` actions. Steps 4 and 5 must handle them.
+
+### Choices the plan didn't settle
+
+- The clock moves one day at a time, even for a week, so each alert is recorded on the day it happened.
+- Average response time is in business days, from an email that needs the handler to the handler's answer. Unanswered emails are counted separately. The user has not confirmed this definition.
+- The limits page was added because the plan lists it under the simulator, but no step owned it. It changes the stage limits and the manager alert delay.
+- Closed claims are left off the pipeline and the handler counts. Their pages still open.
+
+### Not covered
+
+- Claims waiting on a claimant or third party stay stale as time passes, because nothing sends follow-ups until steps 4 and 5. After two simulated weeks, 37 of the 39 open claims are past a limit or deadline.
+- The claim page lists emails in the timeline by subject. It doesn't show their full text.
+- The role switcher is not access control. The API returns every claim on the team to anyone who can reach it.
+- Approvals, Sent automatically, Swarm, Agent activity and email injection belong to later steps. This session has offered to add the Agent activity panel once step 4 provides its data.
