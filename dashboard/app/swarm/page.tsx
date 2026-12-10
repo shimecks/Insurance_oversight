@@ -5,17 +5,19 @@ import { ResetButton } from "@/components/reset-button";
 import { SwarmLanes } from "@/components/swarm-lanes";
 import { SwarmStart } from "@/components/swarm-start";
 import styles from "@/components/swarm.module.css";
-import { getPipeline, getSwarm } from "@/lib/api";
+import { getPipeline, getRunReview, getSwarm } from "@/lib/api";
 import { agentErrorText, formatCost, formatNumber, formatSeconds, plural } from "@/lib/format";
 import type { RunSummary } from "@/lib/types";
 
 export const metadata = { title: "Swarm | Claims oversight" };
 
 export default async function SwarmPage() {
-  const [{ model, waiting_emails: waiting, current, history }, { claims }] = await Promise.all([
+  const [{ model, waiting_emails: waiting, current, history }, { claims }, review] = await Promise.all([
     getSwarm(),
     getPipeline(),
+    getRunReview(),
   ]);
+  const toReview = review.filter((item) => item.pending.length > 0).length;
   const names = Object.fromEntries(claims.map((claim) => [claim.claim_id, claim.policyholder_name]));
   const title = current.running
     ? "Agents are working through the inbox"
@@ -31,6 +33,11 @@ export default async function SwarmPage() {
           <h1>{title}</h1>
           <p className="note">One agent works on each claim. Model: {model}</p>
         </div>
+        {!current.running && review.length > 0 && (
+          <Link href="/swarm/review" className={toReview ? "button primary" : "button"}>
+            {toReview ? `Review ${plural(toReview, "email")}` : "See the emails"}
+          </Link>
+        )}
       </div>
 
       <SwarmStart running={current.running} waiting={waiting} last={current.max_concurrency} />

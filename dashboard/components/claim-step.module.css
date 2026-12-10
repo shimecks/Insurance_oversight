@@ -1,0 +1,25 @@
+.step { max-width: 50rem; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); }
+.step > * { padding: var(--s4); }
+.step > * + * { border-top: 1px solid var(--line); }
+.head { display: grid; gap: var(--s1); }
+.head h3 { font-size: var(--text-md); }
+.head p { max-width: 64ch; color: var(--ink-2); }
+
+.suggestion { display: grid; gap: var(--s2); background: var(--accent-tint); }
+.suggestion h4 { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--accent-strong); }
+.suggestion > p { font-size: var(--text-md); font-weight: 600; max-width: 56ch; }
+.suggestion ul { display: grid; gap: var(--s1); padding-left: 1.125rem; list-style: disc; }
+.suggestion li { max-width: 64ch; }
+
+.form { display: grid; gap: var(--s4); }
+.form :is(input:not([type="radio"], [type="checkbox"]), select) { max-width: 24rem; }
+.choices { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s1); }
+.form legend { padding: 0; font-weight: 500; }
+.choices label { display: flex; align-items: center; gap: var(--s2); min-height: 2.125rem; padding: 0 0.75rem; border: 1px solid var(--line-strong); border-radius: var(--radius); cursor: pointer; }
+.choices label:hover { border-color: var(--ink-3); }
+.choices label:has(:checked) { background: var(--accent-tint); border-color: var(--accent); color: var(--accent-strong); }
+.choices label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.choices input { width: auto; margin: 0; outline: none; accent-color: var(--accent); }
+.money { position: relative; max-width: 12rem; }
+.money span { position: absolute; left: 0.625rem; top: 0.5rem; color: var(--ink-2); }
+.money input { padding-left: 1.375rem; }

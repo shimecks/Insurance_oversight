@@ -29,7 +29,7 @@ async function shellData() {
     getUnmatched(),
     getInbox(),
   ]);
-  const approvals = queue.drafts.length + queue.moves.length + queue.documents.length + unmatched.length;
+  const approvals = queue.drafts.length + queue.moves.length + queue.documents.length + queue.steps.length + unmatched.length;
   return { user, team, now: simulator.now, approvals, emails: inbox.length };
 }
 

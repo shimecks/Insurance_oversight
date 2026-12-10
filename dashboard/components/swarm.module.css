@@ -49,6 +49,7 @@
 .bar.working { transition: width 200ms linear; }
 .result { display: inline-flex; align-items: center; gap: 0.375rem; font-weight: 550; }
 
+.open { font-size: var(--text-sm); }
 .chart .why { max-width: 16rem; white-space: normal; }
 
 .history { display: grid; gap: var(--s3); padding-top: var(--s5); border-top: 1px solid var(--line-strong); }

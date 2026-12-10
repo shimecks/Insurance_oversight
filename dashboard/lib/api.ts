@@ -3,6 +3,8 @@ import "server-only";
 import { cache } from "react";
 
 import type {
+  ActionResult,
+  ClaimAction,
   ClaimActivity,
   ClaimDetail,
   Conversation,
@@ -12,9 +14,12 @@ import type {
   InboxEmail,
   Limits,
   MailboxEntry,
+  NewClaim,
+  NewClaimGuess,
   NewEmail,
   Pipeline,
   Queue,
+  ReviewItem,
   SentEmail,
   SimulatorState,
   SimulatorUpdate,
@@ -76,6 +81,10 @@ export const getClaim = (claimId: string) => getUnless<ClaimDetail>([404], `/cla
 /** Null when Langfuse is off or can't be reached. */
 export const getActivity = (claimId: string) => getUnless<ClaimActivity>([503], `/claims/${id(claimId)}/activity`);
 
+export const actOnClaim = (claimId: string, userId: string, action: ClaimAction) =>
+  send<ActionResult>("POST", `/claims/${id(claimId)}/actions`, { user_id: userId, do: action });
+export const askAgent = (claimId: string) => send<void>("POST", `/claims/${id(claimId)}/agent`);
+
 export const decideDraft = (draftId: string, decision: DraftDecision) =>
   send<EmailDraft>("POST", `/drafts/${id(draftId)}/decision`, decision);
 export const decideMove = (claimId: string, body: { user_id: string; proposal_key: string; approved: boolean }) =>
@@ -88,17 +97,26 @@ export const decideDocument = (
 export const fileEmail = (emailId: string, claimId: string) =>
   send<void>("POST", `/unmatched/${id(emailId)}/file`, { claim_id: claimId });
 
+export const readUnmatched = (emailId: string) => send<NewClaimGuess>("POST", `/unmatched/${id(emailId)}/read`);
+export const openClaim = (emailId: string, userId: string, claim: NewClaim) =>
+  send<{ claim_id: string }>("POST", `/unmatched/${id(emailId)}/claim`, { user_id: userId, ...claim });
+
 export const getSent = () => get<SentEmail[]>("/sent");
 export const setAutoSend = (enabled: boolean) => send<TeamInfo>("PUT", "/team/auto-send", { enabled });
+
+export type ClaimantMessage = { subject: string; body: string; documents: string[] };
 
 export const getMailbox = () => get<MailboxEntry[]>("/mailbox");
 /** Null when the claim doesn't exist, is closed or has no claimant. */
 export const getConversation = (claimId: string) =>
   getUnless<Conversation>([404, 409], `/mailbox/${id(claimId)}`);
-export const sendAsClaimant = (claimId: string, message: { subject: string; body: string }) =>
+export const sendAsClaimant = (claimId: string, message: ClaimantMessage) =>
   send<Conversation>("POST", `/mailbox/${id(claimId)}`, message);
 
+/** An email from someone who has no claim yet. */
+export const sendAsSomeoneNew = (email: NewEmail) => send<InboxEmail>("POST", "/mailbox", email);
 export const retryClaim = (claimId: string) => send<Conversation>("POST", `/mailbox/${id(claimId)}/retry`);
 
 export const getSwarm = () => get<SwarmView>("/swarm");
+export const getRunReview = () => get<ReviewItem[]>("/swarm/review");
 export const startSwarm = (agents: number) => send<SwarmView>("POST", "/swarm/run", { max_concurrency: agents });

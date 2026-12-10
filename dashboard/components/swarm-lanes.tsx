@@ -137,6 +137,9 @@ function Lane({ job, name, elapsed, scale, ticks }: LaneProps) {
         <span className={job.state === "failed" ? `error ${styles.result}` : styles.result}>
           <Icon name={icon} size={14} /> {label}
         </span>
+        {(job.state === "waiting" || job.state === "done") && (
+          <Link href={`/swarm/review?claim=${job.claim_id}`} className={`block ${styles.open}`}>See the email</Link>
+        )}
         {job.error && <span className={`note block ${styles.why}`}>{agentErrorText(job.error)}</span>}
       </td>
       <td>{start === null ? "" : formatSeconds(seconds)}</td>

@@ -6,7 +6,16 @@ import { redirect } from "next/navigation";
 
 import * as api from "@/lib/api";
 import { ROLE_COOKIE } from "@/lib/role";
-import type { DraftDecision, DraftStatus, NewEmail, SimulatorUpdate } from "@/lib/types";
+import type {
+  ActionResult,
+  ClaimAction,
+  DraftDecision,
+  DraftStatus,
+  NewClaim,
+  NewClaimGuess,
+  NewEmail,
+  SimulatorUpdate,
+} from "@/lib/types";
 
 /** `error` is null when it worked. */
 export type Outcome<T = null> = { result: T | null; error: string | null };
@@ -66,8 +75,33 @@ export async function addEmail(_previous: EmailState, form: FormData): Promise<E
 
 export async function switchRole(form: FormData) {
   (await cookies()).set(ROLE_COOKIE, String(form.get("role")), { httpOnly: true, sameSite: "lax" });
-  redirect("/");
+  const returnTo = String(form.get("return_to") ?? "/");
+  redirect(/^\/(?![/\\])/.test(returnTo) ? returnTo : "/"); // only to a page of this dashboard
 }
+
+// Taking a claim through its stages
+
+export const actOnClaim = async (
+  claimId: string,
+  userId: string,
+  action: ClaimAction,
+): Promise<Outcome<ActionResult>> =>
+  attempt(() => api.actOnClaim(claimId, userId, action), `Nothing was saved. Check what you entered. ${CHECK_API}`);
+
+export const askAgent = async (claimId: string): Promise<Outcome> =>
+  attempt(async () => {
+    await api.askAgent(claimId);
+    return null;
+  }, `The agent didn't start. ${CHECK_API}`);
+
+export const readUnmatched = async (emailId: string): Promise<Outcome<NewClaimGuess>> =>
+  attempt(() => api.readUnmatched(emailId), `The agent couldn't read this email. ${CHECK_API}`);
+
+export const openClaim = async (emailId: string, userId: string, claim: NewClaim): Promise<Outcome<string>> =>
+  attempt(
+    async () => (await api.openClaim(emailId, userId, claim)).claim_id,
+    `The claim wasn't opened. Check what you entered. ${CHECK_API}`,
+  );
 
 // Approvals
 
@@ -109,12 +143,18 @@ export const setAutoSend = async (enabled: boolean): Promise<Outcome> =>
 
 export const sendAsClaimant = async (
   claimId: string,
-  message: { subject: string; body: string },
+  message: api.ClaimantMessage,
 ): Promise<Outcome> =>
   attempt(async () => {
     await api.sendAsClaimant(claimId, message);
     return null;
   }, `The email wasn't sent. ${CHECK_API}`);
+
+export const sendAsSomeoneNew = async (email: NewEmail): Promise<Outcome> =>
+  attempt(async () => {
+    await api.sendAsSomeoneNew(email);
+    return null;
+  }, `The email wasn't sent. Check the address. ${CHECK_API}`);
 
 export const retryClaim = async (claimId: string): Promise<Outcome> =>
   attempt(async () => {

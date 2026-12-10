@@ -37,7 +37,11 @@ The 200 emails and two weeks are proposals for the client to agree.
 - Remove the simulator, demo mailbox and reset routes.
 
 ### Handler actions
-No step in the plan covers these, and a real claim can't go through all 10 stages without them: write an email from scratch, log a note, assign a claim, and record coverage, the liability finding, the amount, the decision and the appeal outcome.
+These are built: assigning claims, recording every finding, decision and appeal outcome, writing emails and logging notes. Still missing for real claims:
+- A written reason to the claimant when a decision is delayed (see the 21-day and 45-day rule in `ARCHITECTURE.md`).
+- A dollar limit above which the manager must approve, if the client wants one.
+- Payment. The claim closes when the final letter is sent.
+- A link to the policy system. Handlers check by hand that a policy was active.
 
 ## Compliance, before any real data
 

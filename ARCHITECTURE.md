@@ -81,6 +81,31 @@ Extra rules:
 - Appeal deadlines are separate from the stale clock and never reset. Stage 9b warns the handler 14 and 5 days before the deadline. The manager is alerted only if the deadline is missed, though overdue claims still show on the dashboard.
 - Business days skip weekends and a configurable holiday list.
 
+## What people do at each stage
+
+The agent prepares the work. A person records every finding, and the claim moves on when the rules allow it.
+
+| # | Person's step | What the agent does |
+|---|---|---|
+| New | Confirm that an email with no claim starts a new one | Fills in the form from the email |
+| 1 | Manager assigns a handler. The system proposes the handler with the fewest open claims. | Reads the first email |
+| 2 | Handler approves the acknowledgement | Writes it from a template |
+| 3 | Handler records whether the policy was active and covers the loss | Suggests an answer with evidence |
+| 4 | Handler checks documents the system isn't sure about | Asks for documents and checks what arrives |
+| 5 | Handler records the liability finding | Suggests a finding with evidence |
+| 6 | Handler confirms the damage once an estimate or appraisal is in | |
+| 7 | Handler records the recommended amount | Suggests an amount with evidence |
+| 8 | Handler approves, partly approves or denies | Makes no suggestion. Writes the letter once the handler has decided. |
+| 9b | Handler recommends an outcome, manager decides | Makes no suggestion |
+| 10 | Handler approves the final letter, and the manager too after a denial, partial approval or appeal | Writes the letter. Sending it closes the claim. |
+
+- A handler can approve a claim for any amount. Only denials, partial approvals and appeals need the manager.
+- If an appeal overturns the decision, the handler gives a new amount. The old amount and reason are never reused.
+- Code gives the LLM the outcome, the amount and the reason for a letter. No letter is written while one of them is missing.
+- Only the official letter starts the appeal window or closes a claim, and only once it is really sent.
+- Handlers can also write their own emails and log calls or notes. Their emails follow the same approval rules. Both restart the follow-up clock.
+- The manager can give a claim to another handler at any time. That doesn't restart the clock.
+
 ## Email approval
 
 | Email | Who approves |
@@ -99,6 +124,8 @@ Code decides who approves, not the LLM. An email sends automatically only when a
 - The incoming email raises nothing sensitive. If it does, a plain receipt can still go out, but the reply goes to the handler.
 - The claim is not in stage 8, 9 or 10.
 - The recipient is already a verified contact on the claim.
+
+**Notes for the handler stay out of the email.** When the agent doesn't know something, it writes a separate note that only the handler sees. An email that still has text in square brackets can't be approved or sent.
 
 Limits: no replies to out-of-office or other automated emails, at most one receipt per claim per day, and an off switch for each team. Every automatic email is recorded in the timeline.
 
@@ -186,8 +213,13 @@ Add a router with specialist subgraphs if injury or property claims join, or if 
 | Claim record | Stage, handler, clocks, `waiting_on`. Source of truth. | Database |
 | Timeline | Every email, document, stage move, alert and approval. Append-only audit trail. | Database |
 | Claim brief | Short rolling summary, rebuilt from the timeline if wrong | Database |
+| Open items | Promises and questions nobody has settled yet, each with who owes it and the email it came from | Database |
 | Paused runs | Workflow state while awaiting approval | LangGraph checkpointer |
 | Shared knowledge | Handler tone, templates | LangGraph Store |
+
+**What the agent reads on each run.** It knows the claim without reading its whole history again. Each run loads the claim record, the brief, the open items, the documents, and only the emails and events that are new since the last run. The size stays about the same however long the claim runs. At the end, the agent updates the brief and the open items for the next run.
+
+Findings such as liability and the recommended amount are kept out of what the reply-writing step reads, so a reply can't reveal them.
 
 The LangGraph `thread_id` is `claim_id:run_id`, one thread per claim per dispatcher run. With a single permanent thread per claim, a new email could collide with a draft still awaiting approval. Continuity comes from the claim record, timeline and brief, which load at the start of every run.
 
@@ -255,9 +287,11 @@ Each test email carries the expected claim, stage and next actor, so accuracy ca
 
 - **Pipeline:** a column per stage, with claims colored by status. Click one for its timeline, brief, documents, agent activity and the reason it was flagged.
 - **Handlers:** open claims, stale count and average response time.
-- **Approvals:** sensitive drafts awaiting the handler or manager, with edit, approve and reject.
+- **Claim page:** the next step at the top, with the form to do it and any email waiting for approval.
+- **Approvals:** everything waiting for the handler or manager: drafts, claim steps, stage moves, documents and emails with no claim. Each decision opens the next item.
 - **Sent automatically:** every email the agents sent alone, so the manager can spot-check them.
 - **Swarm:** a timeline of claim agents running side by side, with time, cost and failures. Compare 1, 5 and 25 at once.
+- **Review the run:** each claim the swarm worked on, with the email received next to the proposed reply. After a decision, the next claim that needs one opens by itself.
 - **Simulator:** advance the clock, inject an email, change limits, and watch each workflow step with its inputs and outputs.
 
 The demo uses a role switcher in place of login.

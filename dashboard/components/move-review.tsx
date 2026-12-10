@@ -8,10 +8,10 @@ import styles from "./approvals.module.css";
 import { Icon } from "./icons";
 import { useDecision } from "./use-decision";
 
-type Props = { move: MoveToConfirm; from?: StageInfo; to?: StageInfo; userId: string };
+type Props = { move: MoveToConfirm; from?: StageInfo; to?: StageInfo; userId: string; next?: string };
 
-export function MoveReview({ move, from, to, userId }: Props) {
-  const { decide, pending, error } = useDecision();
+export function MoveReview({ move, from, to, userId, next }: Props) {
+  const { decide, pending, error } = useDecision(next);
   const toLabel = to?.label ?? humanize(move.to_stage);
   const answer = (approved: boolean) =>
     decide(

@@ -27,10 +27,12 @@ The role switcher is for the demo and is not access control. The pilot needs rea
 | Page | What it is for |
 |---|---|
 | Pipeline `/` | Every open claim by stage. Claims above the red line are past a limit or deadline |
-| Approvals `/approvals` | What the person in "View as" has to decide: emails, stage moves, documents and emails with no claim |
-| Mailbox `/mailbox` | Write as a claimant and see what the agent understood, sent and drafted |
+| Approvals `/approvals` | What the person in "View as" has to decide: emails, claim steps, stage moves, documents and emails with no claim. Each decision opens the next item |
+| Claim `/claims/[id]` | The next step and the form to do it, emails to approve, the timeline and the facts |
+| Mailbox `/mailbox` | Write as a claimant or a new person, attach sample documents, and see what the agent understood, sent and drafted |
 | Sent `/sent` | Emails that went out with no approval, and the switch that turns them off |
 | Inbox, Swarm | Emails waiting for the agent, and running many agents at once |
+| Review `/swarm/review` | Each email the latest run proposed, next to the one it answers. Each decision opens the next claim |
 | Handlers, Limits | Workload for each handler, and the follow-up limits |
 
 The manager sees all pages. Handlers see Pipeline, Approvals, Mailbox and Sent, with only their own claims.

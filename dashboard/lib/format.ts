@@ -1,4 +1,4 @@
-import type { ClaimCard, ClaimStatus, Deadline, WaitingOn } from "./types";
+import type { AppealOutcome, ClaimCard, ClaimStatus, Deadline, Decision, StepKind, WaitingOn } from "./types";
 
 // Times are shown in the office's time zone, whatever the viewer's computer uses.
 const TIME_ZONE = "America/New_York";
@@ -16,6 +16,36 @@ export const WAITING_LABEL: Record<WaitingOn, string> = {
   handler: "handler",
   claimant: "claimant",
   third_party: "third party",
+};
+
+export const DECISION_LABEL: Record<Decision, string> = {
+  approved: "Approved",
+  partially_approved: "Partly approved",
+  denied: "Denied",
+};
+
+export const APPEAL_LABEL: Record<AppealOutcome, string> = {
+  upheld: "Our decision stands",
+  overturned: "Our decision was wrong",
+};
+
+export const STEP_TITLE: Record<StepKind, string> = {
+  assign: "Assign a handler",
+  details: "Fill in the claim's details",
+  acknowledgement: "Acknowledge the claim",
+  coverage: "Check the coverage",
+  documents: "Collect the documents",
+  liability: "Record who is liable",
+  damage: "Confirm the damage",
+  amount: "Recommend an amount",
+  decision: "Decide the claim",
+  letter_facts: "Complete the letter's facts",
+  letter: "Send the letter",
+  appeal_wait: "Wait for an appeal",
+  appeal: "Review the appeal",
+  appeal_decision: "Decide the appeal",
+  move: "Confirm the next stage",
+  close: "Close the claim",
 };
 
 const DEADLINE_LABEL: Record<Deadline["kind"], string> = {
@@ -83,6 +113,13 @@ export const formatSeconds = (value: number) =>
 
 export const formatCost = (usd: number) =>
   usd === 0 ? "$0" : usd < 0.0001 ? "under $0.0001" : `$${usd.toFixed(usd < 0.01 ? 4 : 3)}`;
+
+const dollarFormat = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  trailingZeroDisplay: "stripIfInteger",
+});
+export const formatDollars = (value: number) => dollarFormat.format(value);
 
 export const formatNumber = (value: number) => value.toLocaleString("en-US");
 

@@ -19,9 +19,12 @@ export function MailboxList({ entries, selected }: { entries: MailboxEntry[]; se
   return (
     <>
       <div className="pane-head">
-        <div>
-          <h1>Demo mailbox</h1>
-          <p className="note">Write as a claimant and see what the agent does.</p>
+        <div className={styles.headRow}>
+          <div>
+            <h1>Demo mailbox</h1>
+            <p className="note">See what the agent does.</p>
+          </div>
+          <Link href="/mailbox?new=1" className="button">New person</Link>
         </div>
         <div className={styles.search}>
           <Icon name="search" />

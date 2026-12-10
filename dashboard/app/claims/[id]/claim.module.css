@@ -18,6 +18,12 @@
 .columns h2 { margin-bottom: var(--s2); }
 .side { display: grid; gap: var(--s6); align-content: start; }
 
+.next { max-width: 50rem; display: grid; gap: var(--s4); justify-items: stretch; }
+.columns .next h2 { margin-bottom: 0; }
+.working { display: grid; gap: var(--s2); font-weight: 550; }
+.other { display: grid; gap: var(--s2); padding: var(--s4); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); }
+.other > :global(.row) { justify-content: space-between; }
+
 .timeline li { position: relative; display: grid; grid-template-columns: 1.75rem 1fr auto; gap: var(--s3); padding-bottom: var(--s4); }
 .timeline li:not(:last-child)::before { content: ""; position: absolute; left: 0.8125rem; top: 1.75rem; bottom: 0; width: 1px; background: var(--line-strong); }
 .timeline p { max-width: 64ch; overflow-wrap: anywhere; }

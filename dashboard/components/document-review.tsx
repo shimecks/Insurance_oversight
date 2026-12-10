@@ -18,8 +18,10 @@ function show(value: unknown): string {
   return typeof value === "object" ? JSON.stringify(value) : String(value);
 }
 
-export function DocumentReview({ document, userId }: { document: ClaimDocument; userId: string }) {
-  const { decide, pending, error } = useDecision();
+type Props = { document: ClaimDocument; userId: string; next?: string };
+
+export function DocumentReview({ document, userId, next }: Props) {
+  const { decide, pending, error } = useDecision(next);
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
   const id = useId();

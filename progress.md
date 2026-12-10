@@ -207,7 +207,7 @@ The instructions were adjusted using these same emails, so this is not a fair ac
 - `ClaimDesk.run(job)` wakes a claim's agent. It sends what it may, then finishes or pauses.
 - `ClaimDesk.decide(draft_id, user_id, approved=..., note=, subject=, body=, waiting_on=)` approves, edits or rejects a draft.
 - `decide_move` and `decide_document` handle proposed stage moves and documents that need a person.
-- `read_queue(store, user)` lists everything waiting for a handler or the manager.
+- `read_queue(context, user)` lists everything waiting for a handler or the manager.
 - `NotAllowed` and `ClaimBusy` carry messages that are safe to show.
 
 Paused runs are saved in `data/runs.db`. The draft's status in the claims database decides what may be sent.
@@ -222,7 +222,6 @@ Paused runs are saved in `data/runs.db`. The draft's status in the claims databa
 
 ### Not covered
 
-- A handler can't yet write their own email, log a note, assign a claim, or record facts such as the liability finding, the amount or the decision. No step in the plan covers this, and claims can't go through all 10 stages in the demo without it.
 - Sending is simulated. A real mailer must use the email's ID to avoid sending twice.
 
 ## Step 6. Swarm
@@ -260,3 +259,41 @@ Paused runs are saved in `data/runs.db`. The draft's status in the claims databa
 - On the held-out emails, every claim, stage and next actor was right at each number of agents. No sensitive topic was missed, and no sensitive email was answered without a person.
 - The agent sometimes reports an extra sensitive topic. That only sends the email to a person.
 - The sets are small and synthetic, and both were written by the build sessions. Someone else should review them.
+
+## All ten stages
+
+**Status:** built on `worktree-finish-build` (December 10, 2026). The plan's seven steps didn't cover what people do at each stage, so this fills the gap. The rules are in `ARCHITECTURE.md` under "What people do at each stage".
+
+**Checked with the real LLM in the browser:** a new person's email became a claim that was denied, appealed, overturned and closed. Then every draft from a swarm run was approved in the review, and the next claim opened each time. Tests also cover an approved claim, a claim with no coverage and a claim decided before amounts were recorded.
+
+### What was built
+
+| Part | Where |
+|---|---|
+| Which letter a claim needs, and what it must say | `backend/claims/rules/letters.py` |
+| The agent's part: acknowledgement, document request, suggestions, letters | `backend/claims/agent/stage_work.py` |
+| Notes for the handler, kept out of the email | `agent/notes.py` |
+| People's actions | `backend/claims/approvals/casework.py`, `base.py` |
+| The one next step for each claim | `approvals/steps.py` |
+| What happens after an email is sent | `approvals/send.py` |
+| Claim actions, new claims and the run review | `backend/claims/api/app.py`, `api/casework.py` |
+| Next step and tools on the claim page | `dashboard/components/claim-step.tsx`, `claim-tools.tsx` |
+| Review after a swarm run | `dashboard/app/swarm/review/` |
+
+### How to use it
+
+- `next_step(context, detail)` says what a claim needs, who must do it and whether they can do it now.
+- `Swarm.continue_claim(claim_id)` starts the agent's part of a stage. Call it after any action by a person.
+- `next_job` counts stage moves and decisions in its keys, so the same work is never done twice. An action that changes what a letter says must put `letter_facts` in its event data.
+
+### Choices the plan didn't settle
+
+- Until the decision letter is sent, the handler can change the decision. The old letter is withdrawn and a new one is written.
+- Going back to stage 4 sends nothing by itself, because only the handler knows which documents they want.
+- A draft written before the claim changed stage shows a warning. It isn't withdrawn, because it may still answer a question.
+
+### Not covered
+
+- Delay notices and payments.
+- Documents attached in the demo mailbox are samples that the system makes.
+- Don't open a demo database from this branch with older code. The old models reject the new claim fields.

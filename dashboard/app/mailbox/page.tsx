@@ -8,17 +8,18 @@ import { Letter } from "@/components/letter";
 import { LiveRefresh } from "@/components/live-refresh";
 import { MailboxList } from "@/components/mailbox-list";
 import styles from "@/components/mailbox.module.css";
+import { NewcomerForm } from "@/components/newcomer-form";
 import { RetryButton } from "@/components/retry-button";
 import { Elapsed, Thread } from "@/components/thread";
 import { getClaim, getConversation, getMailbox, getPipeline, getTeam } from "@/lib/api";
 import { agentErrorText, formatMoment } from "@/lib/format";
 import { currentHandlerId } from "@/lib/role";
-import type { Conversation, MailboxMessage, TeamInfo } from "@/lib/types";
+import type { Conversation, DocumentLine, MailboxMessage, TeamInfo } from "@/lib/types";
 
 export const metadata = { title: "Mailbox | Claims oversight" };
 
 export default async function MailboxPage({ searchParams }: PageProps<"/mailbox">) {
-  const { claim } = await searchParams;
+  const { claim, new: isNew } = await searchParams;
   const [all, { claims }, team, ownId] = await Promise.all([
     getMailbox(),
     getPipeline(),
@@ -29,18 +30,28 @@ export default async function MailboxPage({ searchParams }: PageProps<"/mailbox"
   const entries = all.filter((entry) => own.has(entry.claim_id));
 
   const picked = typeof claim === "string" ? claim : null;
-  const selected = picked ?? entries[0]?.claim_id ?? null;
+  const selected = isNew ? null : picked ?? entries[0]?.claim_id ?? null;
   const [conversation, detail] =
     selected && own.has(selected) ? await Promise.all([getConversation(selected), getClaim(selected)]) : [null, null];
 
   return (
-    <div className={`panes ${styles.mailbox}`} data-picked={picked !== null}>
+    <div className={`panes ${styles.mailbox}`} data-picked={picked !== null || isNew !== undefined}>
       <section aria-label="Claimants" className={styles.list}>
         <MailboxList entries={entries} selected={selected} />
       </section>
-      {conversation ? (
+      {isNew ? (
+        <section aria-label="Write as a new person" className={styles.newcomer}>
+          <Link href="/mailbox" className={styles.backLink}><Icon name="back" /> All claimants</Link>
+          <NewcomerForm />
+        </section>
+      ) : conversation ? (
         <>
-          <Messages key={conversation.claim_id} conversation={conversation} team={team} />
+          <Messages
+            key={conversation.claim_id}
+            conversation={conversation}
+            team={team}
+            missing={(detail?.documents ?? []).filter(({ status }) => status === "missing" || status === "rejected")}
+          />
           <aside aria-label="Agent">
             <AgentPanel conversation={conversation} timeline={detail?.timeline ?? []} manager={team.manager} />
           </aside>
@@ -61,7 +72,9 @@ export default async function MailboxPage({ searchParams }: PageProps<"/mailbox"
   );
 }
 
-function Messages({ conversation, team }: { conversation: Conversation; team: TeamInfo }) {
+type MessagesProps = { conversation: Conversation; team: TeamInfo; missing: DocumentLine[] };
+
+function Messages({ conversation, team, missing }: MessagesProps) {
   const { claim_id: claimId, contact, stage, handler, agent, messages, pending } = conversation;
   const latest = [messages.length, agent, ...pending.map(({ draft }) => draft.draft_id + draft.status)].join("|");
   const tail = agent !== "idle" || pending.length > 0;
@@ -129,7 +142,7 @@ function Messages({ conversation, team }: { conversation: Conversation; team: Te
         )}
       </Thread>
 
-      <Composer claimId={claimId} name={contact.name} />
+      <Composer claimId={claimId} name={contact.name} missing={missing} />
     </section>
   );
 }

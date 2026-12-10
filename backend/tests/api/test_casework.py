@@ -293,6 +293,17 @@ def test_the_run_review_lists_every_claim_with_its_email(desk_api, llm):
     assert "We still need these documents" in item["sent"][0]["body"] and item["pending"] == []
 
 
+def test_a_draft_says_when_the_claim_has_moved_on(claim, llm):
+    found = claim(20)
+    llm.readings["Is there any update?"] = {"other_questions": ["Is there any update?"]}
+    found.write("Is there any update?")
+    [waiting] = found.read()["pending"]
+    assert waiting["moved_since"] is False
+    found.do("liability", finding="The other driver")
+    [waiting] = found.read()["pending"]
+    assert waiting["moved_since"] is True
+
+
 def test_unknown_documents_and_known_claims_are_refused(desk_api):
     assert desk_api.post("/mailbox/CLM-2026-00024", json={"body": "Hi", "documents": ["passport"]}).status_code == 422
     new = {"from_address": "a@example.com", "subject": "CLM-2026-00024", "body": "Hi"}

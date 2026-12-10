@@ -30,6 +30,7 @@ class DraftToApprove(Model):
     handler_name: str | None
     answers: tuple[Email, ...]  # the emails it replies to, oldest first
     notes: tuple[str, ...]  # why the manager sent it back, oldest first
+    moved_since: bool = False  # the claim changed stage after this was written, so it may no longer fit
 
 
 class MoveToConfirm(Model):
@@ -118,7 +119,8 @@ def _move(detail: ClaimDetail, event: TimelineEvent) -> MoveToConfirm:
 
 def draft_to_approve(detail: ClaimDetail, draft: EmailDraft) -> DraftToApprove:
     about = [e for e in detail.timeline if e.data.get("draft_id") == draft.draft_id]
-    answers = next((e.data["answers"] for e in about if e.key == drafted_key(draft.draft_id)), [])
+    written = next((place for place, e in enumerate(detail.timeline) if e.key == drafted_key(draft.draft_id)), None)
+    answers = detail.timeline[written].data["answers"] if written is not None else []
     if draft.status is DraftStatus.AWAITING_MANAGER:
         draft = draft.evolve(handler_notes=())  # meant for the handler only
     return DraftToApprove(
@@ -127,4 +129,6 @@ def draft_to_approve(detail: ClaimDetail, draft: EmailDraft) -> DraftToApprove:
         handler_name=detail.handler.name if detail.handler else None,
         answers=[email for email in detail.emails if email.email_id in answers],
         notes=[e.data["note"] for e in about if e.kind is TimelineKind.APPROVAL and e.data.get("note")],
+        moved_since=written is not None
+        and any(e.kind is TimelineKind.STAGE_MOVED for e in detail.timeline[written + 1:]),
     )

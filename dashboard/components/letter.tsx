@@ -1,8 +1,9 @@
-const NOTE = /(\[[A-Z][a-z]+: [^\]]+\])/; // the agent's notes to the person, such as "[Handler: confirm the date.]"
+// Anything in square brackets except a claim ID, with or without the closing bracket. The API refuses to send it.
+const NOTE = /(\[(?!CLM-)[^\]]*(?:\]|$))/;
 
 export const unresolvedNotes = (body: string) => body.split(NOTE).filter((part) => NOTE.test(part)).length;
 
-/** The text of an email. Notes the agent left for a person are highlighted. */
+/** The text of an email. Text in square brackets is highlighted, because it must not be sent. */
 export function Letter({ body }: { body: string }) {
   return (
     <div className="letter">

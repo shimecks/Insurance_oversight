@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
 import { decideDraft } from "@/app/actions";
@@ -15,10 +16,12 @@ type Props = {
   item: DraftToApprove;
   /** Who may decide now. More than one when the claim has no handler yet. */
   reviewers: Person[];
+  /** Opens after the decision is saved. */
+  next?: string;
 };
 
 /** A reply the agent wrote that has not been sent, with everything a person needs to decide on it. */
-export function DraftReview({ item, reviewers }: Props) {
+export function DraftReview({ item, reviewers, next }: Props) {
   const { draft } = item;
   const forManager = draft.status === "awaiting_manager";
   const id = useId();
@@ -31,6 +34,7 @@ export function DraftReview({ item, reviewers }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const notify = useNotify();
+  const router = useRouter();
 
   const reviewer = reviewers.find((person) => person.user_id === reviewerId) ?? reviewers[0];
   const notes = unresolvedNotes(mode === "edit" ? body : draft.body);
@@ -56,7 +60,9 @@ export function DraftReview({ item, reviewers }: Props) {
         ...(approved && waitingOn ? { waiting_on: waitingOn } : {}),
       });
       setError(problem);
-      if (result) notify(said[result]);
+      if (!result) return;
+      notify(said[result]);
+      if (next) router.push(next, { scroll: false });
     });
 
   return (
@@ -70,12 +76,24 @@ export function DraftReview({ item, reviewers }: Props) {
         </p>
       </header>
 
+      {item.moved_since && (
+        <p className={`${styles.warning} ${styles.moved}`}>
+          <Icon name="alert" /> The claim changed stage after this was written. Check that it still fits, or reject it.
+        </p>
+      )}
       <div className={styles.why}>
         <h3>Why it needs a person</h3>
         <ul>
           {draft.route_reasons.map((reason) => <li key={reason}>{reason}</li>)}
           {draft.route_reasons.length === 0 && <li>No reason was recorded</li>}
         </ul>
+        {draft.handler_notes.length > 0 && (
+          <div className={styles.notes}>
+            <h3><Icon name="note" size={14} /> Notes for you</h3>
+            <ul>{draft.handler_notes.map((text) => <li key={text}>{text}</li>)}</ul>
+            <p className="note">Only you see these. They are not part of the email.</p>
+          </div>
+        )}
         {item.notes.map((text, index) => (
           <p key={index} className={styles.sentBack}><strong>The manager sent it back:</strong> {text}</p>
         ))}
@@ -113,10 +131,10 @@ export function DraftReview({ item, reviewers }: Props) {
           <p className={styles.warning}>
             <Icon name="alert" />
             <span>
-              The agent left {plural(notes, "note")} in square brackets.{" "}
+              The email still has {plural(notes, "note")} in square brackets.{" "}
               {forManager
-                ? `Send it back so the handler can replace ${notes === 1 ? "it" : "them"}.`
-                : `Replace ${notes === 1 ? "it" : "them"} before this goes to the claimant.`}
+                ? "Send it back so the handler can fix it."
+                : `Take ${notes === 1 ? "it" : "them"} out before you approve.`}
             </span>
           </p>
         )}
@@ -176,9 +194,9 @@ export function DraftReview({ item, reviewers }: Props) {
           ) : (
             <div className="row">
               <button
-                className={`button ${mode === "read" && notes > 0 ? "" : "primary"}`}
+                className={`button ${notes > 0 ? "" : "primary"}`}
                 onClick={() => decide(true)}
-                disabled={pending || (mode === "edit" && !body.trim())}
+                disabled={pending || notes > 0 || (mode === "edit" && !body.trim())}
               >
                 {pending ? "Saving…" : approveLabel}
               </button>

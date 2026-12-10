@@ -2,28 +2,29 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import styles from "@/components/approvals.module.css";
+import { ClaimStepPanel } from "@/components/claim-step";
 import { DocumentReview } from "@/components/document-review";
 import { DraftReview } from "@/components/draft-review";
+import { EmailCard } from "@/components/email-card";
 import { Icon } from "@/components/icons";
-import { Letter } from "@/components/letter";
 import { MoveReview } from "@/components/move-review";
 import { UnmatchedReview } from "@/components/unmatched-review";
-import { getMailbox, getPipeline, getQueue, getUnmatched } from "@/lib/api";
-import { formatMoment, formatShortDay, humanize } from "@/lib/format";
+import { getHandlers, getMailbox, getPipeline, getQueue, getUnmatched } from "@/lib/api";
+import { formatShortDay, humanize, STEP_TITLE } from "@/lib/format";
 import { currentUser } from "@/lib/role";
-import type { Email } from "@/lib/types";
 
 export const metadata = { title: "Approvals | Claims oversight" };
 
-type Item = { id: string; title: string; detail: string; at: string; claimId: string | null; review: () => ReactNode };
+type Item = { id: string; title: string; detail: string; at: string; claimId: string | null; review: (next: string) => ReactNode };
 
 export default async function ApprovalsPage({ searchParams }: PageProps<"/approvals">) {
   const { item: wanted } = await searchParams;
   const user = await currentUser();
-  const [queue, unmatched, { stages, claims }] = await Promise.all([
+  const [queue, unmatched, { stages, claims }, handlers] = await Promise.all([
     getQueue(user.user_id),
     getUnmatched(),
     getPipeline(),
+    getHandlers(),
   ]);
   const mailbox = unmatched.length ? await getMailbox() : [];
   const stage = (key: string) => stages.find((one) => one.key === key);
@@ -38,14 +39,34 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/approv
         detail: item.draft.subject,
         at: item.draft.created_at,
         claimId: item.draft.claim_id,
-        review: () => (
+        review: (next) => (
           <div className={styles.compare}>
             <div className={styles.answers}>
               <h3>{item.answers.length ? (item.answers.length > 1 ? "The emails it answers" : "The email it answers") : "Not a reply to an email"}</h3>
-              {item.answers.map((email) => <Incoming key={email.email_id} email={email} />)}
+              {item.answers.map((email) => <EmailCard key={email.email_id} email={email} />)}
             </div>
-            <DraftReview key={item.draft.draft_id + item.notes.length} item={item} reviewers={[user]} />
+            <DraftReview key={item.draft.draft_id + item.notes.length} item={item} reviewers={[user]} next={next} />
           </div>
+        ),
+      })),
+    },
+    {
+      title: "Claim steps",
+      items: queue.steps.map((step) => ({
+        id: `${step.claim_id}:${step.kind}`,
+        title: step.policyholder_name,
+        detail: STEP_TITLE[step.kind],
+        at: step.since,
+        claimId: step.claim_id,
+        review: (next) => (
+          <ClaimStepPanel
+            key={step.claim_id + step.kind}
+            step={step}
+            userId={user.user_id}
+            stages={stages}
+            handlers={handlers}
+            next={next}
+          />
         ),
       })),
     },
@@ -57,13 +78,14 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/approv
         detail: `Move to ${stage(move.to_stage)?.label ?? humanize(move.to_stage)}`,
         at: move.proposed_at,
         claimId: move.claim_id,
-        review: () => (
+        review: (next) => (
           <MoveReview
             key={move.proposal_key}
             move={move}
             from={stage(move.from_stage)}
             to={stage(move.to_stage)}
             userId={user.user_id}
+            next={next}
           />
         ),
       })),
@@ -76,7 +98,9 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/approv
         detail: humanize(document.type),
         at: document.received_at,
         claimId: document.claim_id,
-        review: () => <DocumentReview key={document.document_id} document={document} userId={user.user_id} />,
+        review: (next) => (
+          <DocumentReview key={document.document_id} document={document} userId={user.user_id} next={next} />
+        ),
       })),
     },
     {
@@ -87,10 +111,12 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/approv
         detail: email.from_address,
         at: email.sent_at,
         claimId: null,
-        review: () => (
+        review: (next) => (
           <UnmatchedReview
             key={email.email_id}
             email={email}
+            userId={user.user_id}
+            next={next}
             claims={own.map((claim) => ({
               id: claim.claim_id,
               name: claim.policyholder_name,
@@ -115,8 +141,8 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/approv
           <h2>{user.isManager ? "Nothing needs your second approval" : `Nothing is waiting for ${user.name}`}</h2>
           <p>
             {user.isManager
-              ? "Denials, partial approvals and appeal replies appear here after the handler approves them. To see a handler's queue, change View as."
-              : "Drafted replies, stage moves and documents to check appear here."}
+              ? "New claims to assign, appeals to decide and emails that need a second approval appear here. To see a handler's queue, change View as."
+              : "Drafted emails, claim steps, stage moves and documents to check appear here."}
           </p>
           <Link href="/mailbox" className="button">Write as a claimant</Link>
         </div>
@@ -126,6 +152,8 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/approv
 
   const picked = items.find((item) => item.id === wanted);
   const shown = picked ?? items[0];
+  const following = items[(items.indexOf(shown) + 1) % items.length];
+  const next = following === shown ? "/approvals" : itemHref(following);
   return (
     <div className={`panes ${styles.approvals}`} data-picked={picked !== undefined}>
       <section aria-label="Waiting" className={styles.list}>
@@ -144,7 +172,7 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/approv
               {group.items.map((item) => (
                 <li key={item.id}>
                   <Link
-                    href={`/approvals?item=${encodeURIComponent(item.id)}`}
+                    href={itemHref(item)}
                     scroll={false}
                     className="pick"
                     aria-current={item === shown ? "true" : undefined}
@@ -169,20 +197,10 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/approv
             <Link href={`/claims/${shown.claimId}`}>{shown.claimId}</Link>
           </header>
         )}
-        {shown.review()}
+        {shown.review(next)}
       </section>
     </div>
   );
 }
 
-function Incoming({ email }: { email: Email }) {
-  return (
-    <article className={styles.incoming}>
-      <header>
-        <strong>{email.subject || "No subject"}</strong>
-        <time dateTime={email.sent_at} className="note">{formatMoment(email.sent_at)}</time>
-      </header>
-      <Letter body={email.body} />
-    </article>
-  );
-}
+const itemHref = (item: Item) => `/approvals?item=${encodeURIComponent(item.id)}`;

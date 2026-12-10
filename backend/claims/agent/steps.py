@@ -89,7 +89,7 @@ class Suggestion(BaseModel):
     """What a finding could be. The handler decides."""
 
     evidence: list[str] = Field(
-        description="The facts that support this, one short sentence each, naming the document or email they come from."
+        description="The facts that support this, one short sentence each, naming the document, policy or email they come from. No file names."
     )
     check_first: list[str] = Field(
         description="What the handler must check, because the data doesn't show it. One short sentence each."

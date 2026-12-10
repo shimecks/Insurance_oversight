@@ -14,7 +14,15 @@ const EXAMPLES = [
   ["Appeal", "I want to appeal the decision on my claim. I don't think all of my evidence was considered."],
 ];
 
-export function Composer({ claimId, name }: { claimId: string; name: string }) {
+type Props = {
+  claimId: string;
+  name: string;
+  /** Documents the claim still needs. The demo makes a sample of each one that is ticked. */
+  missing: { type: string; name: string }[];
+};
+
+export function Composer({ claimId, name, missing }: Props) {
+  const [documents, setDocuments] = useState<string[]>([]);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [withSubject, setWithSubject] = useState(false);
@@ -22,12 +30,18 @@ export function Composer({ claimId, name }: { claimId: string; name: string }) {
   const [pending, start] = useTransition();
   const field = useRef<HTMLTextAreaElement>(null);
 
+  const empty = !body.trim() && documents.length === 0;
   const send = () => {
-    if (!body.trim() || pending) return;
+    if (empty || pending) return;
     start(async () => {
-      const outcome = await sendAsClaimant(claimId, { subject, body });
+      const outcome = await sendAsClaimant(claimId, {
+        subject,
+        body: body.trim() || "Please find the documents attached.",
+        documents,
+      });
       setError(outcome.error);
       if (outcome.error) return;
+      setDocuments([]);
       setSubject("");
       setBody("");
       setWithSubject(false);
@@ -76,8 +90,37 @@ export function Composer({ claimId, name }: { claimId: string; name: string }) {
           onChange={(event) => setBody(event.target.value)}
         />
       </div>
+      {missing.length > 0 && (
+        <details className={styles.attach}>
+          <summary>Attach sample documents{documents.length > 0 && ` (${documents.length})`}</summary>
+          <div>
+            <label>
+              <input
+                type="checkbox"
+                checked={documents.length === missing.length}
+                onChange={(event) => setDocuments(event.target.checked ? missing.map((one) => one.type) : [])}
+              />{" "}
+              Everything still needed
+            </label>
+            {missing.map((one) => (
+              <label key={one.type}>
+                <input
+                  type="checkbox"
+                  checked={documents.includes(one.type)}
+                  onChange={(event) =>
+                    setDocuments(
+                      event.target.checked ? [...documents, one.type] : documents.filter((type) => type !== one.type),
+                    )
+                  }
+                />{" "}
+                {one.name}
+              </label>
+            ))}
+          </div>
+        </details>
+      )}
       <div className={styles.sendRow}>
-        <button className="button primary" disabled={pending || !body.trim()}>{pending ? "Sending…" : "Send"}</button>
+        <button className="button primary" disabled={pending || empty}>{pending ? "Sending…" : "Send"}</button>
         {!withSubject && (
           <button type="button" className="button plain" onClick={() => setWithSubject(true)}>New subject</button>
         )}

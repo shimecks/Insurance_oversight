@@ -3,21 +3,32 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { AgentActivity } from "@/components/agent-activity";
+import { ClaimStepPanel } from "@/components/claim-step";
+import { ClaimTools } from "@/components/claim-tools";
+import { DraftReview } from "@/components/draft-review";
 import { EventIcon, Icon, StatusIcon, type IconName } from "@/components/icons";
 import { LimitGauge } from "@/components/limit-gauge";
+import { LiveRefresh } from "@/components/live-refresh";
+import { RetryButton } from "@/components/retry-button";
 import { StageTrack } from "@/components/stage-track";
-import { getClaim, getPipeline, getSimulator } from "@/lib/api";
+import { ViewAs } from "@/components/view-as";
+import { getClaim, getHandlers, getPipeline, getSimulator, getTeam } from "@/lib/api";
 import {
+  agentErrorText,
+  APPEAL_LABEL,
+  DECISION_LABEL,
   deadlineText,
   formatDateOnly,
   formatDay,
+  formatDollars,
   formatMoment,
   humanize,
   STATUS_LABEL,
+  STEP_TITLE,
   WAITING_LABEL,
 } from "@/lib/format";
-import { currentHandlerId } from "@/lib/role";
-import type { DocumentLine } from "@/lib/types";
+import { currentUser } from "@/lib/role";
+import type { ClaimDetail, DocumentLine, DraftToApprove, HandlerRow, Person, StageInfo, TeamInfo } from "@/lib/types";
 
 import styles from "./claim.module.css";
 
@@ -34,16 +45,18 @@ export async function generateMetadata({ params }: PageProps<"/claims/[id]">) {
 
 export default async function ClaimPage({ params }: PageProps<"/claims/[id]">) {
   const { id } = await params;
-  const [claim, simulator, { stages }, ownId] = await Promise.all([
+  const [claim, simulator, { stages }, user, team, handlers] = await Promise.all([
     getClaim(id),
     getSimulator(),
     getPipeline(),
-    currentHandlerId(),
+    currentUser(),
+    getTeam(),
+    getHandlers(),
   ]);
   if (!claim) notFound();
   const { card } = claim;
 
-  if (ownId && card.handler_id !== ownId) {
+  if (!user.isManager && card.handler_id && card.handler_id !== user.user_id) {
     return (
       <div className="message">
         <h1>This claim belongs to another handler</h1>
@@ -62,9 +75,11 @@ export default async function ClaimPage({ params }: PageProps<"/claims/[id]">) {
     ["Loss date", claim.loss_date ? formatDateOnly(claim.loss_date) : "Not known yet"],
     ["Circumstances", claim.circumstances.map(humanize).join(", ") || "None recorded"],
   ];
+  const findings = recorded(claim.findings);
 
   return (
     <div className={styles.claim}>
+      {claim.agent === "working" && <LiveRefresh />}
       <div className="page-head">
         <div>
           <h1>{card.policyholder_name}</h1>
@@ -72,7 +87,7 @@ export default async function ClaimPage({ params }: PageProps<"/claims/[id]">) {
         </div>
         {!claim.closed_at && (
           <div className="row">
-            {!ownId && (
+            {user.isManager && (
               <Link href={`/inbox?claim=${card.claim_id}`} className="button">Add an email to the inbox</Link>
             )}
             <Link href={`/mailbox?claim=${card.claim_id}`} className="button">
@@ -93,7 +108,7 @@ export default async function ClaimPage({ params }: PageProps<"/claims/[id]">) {
               <><StatusIcon status={card.status} size={20} /> {STATUS_LABEL[card.status]}</>
             )}
           </h2>
-          {card.reasons.map((reason) => <p key={reason}>{reason}</p>)}
+          {card.reasons.filter((reason) => reason !== STATUS_LABEL[card.status]).map((reason) => <p key={reason}>{reason}</p>)}
         </div>
         <div className={styles.clock}>
           <LimitGauge card={card} large />
@@ -109,22 +124,25 @@ export default async function ClaimPage({ params }: PageProps<"/claims/[id]">) {
       </section>
 
       <div className={styles.columns}>
-        <section aria-labelledby="timeline">
-          <h2 id="timeline">Timeline</h2>
-          {claim.timeline.length === 0 && <p>Nothing has been recorded on this claim yet.</p>}
-          <ol className={styles.timeline}>
-            {claim.timeline.map((event) => (
-              <li key={event.key} className={event.kind === "alert" ? styles.alert : undefined}>
-                <span className={styles.icon}><EventIcon kind={event.kind} /></span>
-                <div>
-                  <p>{event.summary}</p>
-                  <p className="note">{humanize(event.kind)}, {event.actor}</p>
-                </div>
-                <time dateTime={event.occurred_at} className="note">{formatMoment(event.occurred_at)}</time>
-              </li>
-            ))}
-          </ol>
-        </section>
+        <div className={styles.side}>
+          {!claim.closed_at && <NextStep claim={claim} user={user} team={team} stages={stages} handlers={handlers} />}
+          <section aria-labelledby="timeline">
+            <h2 id="timeline">Timeline</h2>
+            {claim.timeline.length === 0 && <p>Nothing has been recorded on this claim yet.</p>}
+            <ol className={styles.timeline}>
+              {claim.timeline.map((event) => (
+                <li key={event.key} className={event.kind === "alert" ? styles.alert : undefined}>
+                  <span className={styles.icon}><EventIcon kind={event.kind} /></span>
+                  <div>
+                    <p>{event.summary}</p>
+                    <p className="note">{humanize(event.kind)}, {event.actor}</p>
+                  </div>
+                  <time dateTime={event.occurred_at} className="note">{formatMoment(event.occurred_at)}</time>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
 
         <div className={styles.side}>
           <section aria-labelledby="brief">
@@ -154,6 +172,15 @@ export default async function ClaimPage({ params }: PageProps<"/claims/[id]">) {
               ))}
             </dl>
           </section>
+          <section aria-labelledby="findings">
+            <h2 id="findings">Findings</h2>
+            {findings.length === 0 && <p>Nothing has been recorded yet.</p>}
+            <dl className={styles.facts}>
+              {findings.map(([term, value]) => (
+                <div key={term}><dt>{term}</dt><dd>{value}</dd></div>
+              ))}
+            </dl>
+          </section>
           <section aria-labelledby="documents">
             <h2 id="documents">Documents</h2>
             <ul className={styles.documents}>
@@ -173,12 +200,120 @@ export default async function ClaimPage({ params }: PageProps<"/claims/[id]">) {
           </section>
           <section aria-labelledby="activity">
             <h2 id="activity">Agent activity</h2>
-            <Suspense fallback={<><p className="note">Loading agent activity. This can take a few seconds.</p><div className="working-bar" /></>}>
-              <AgentActivity claimId={card.claim_id} />
-            </Suspense>
+            {claim.agent === "working" ? (
+              <p className="note">This appears when the agent has finished.</p>
+            ) : (
+              /* Langfuse is slow. A new key shows the fallback again, so saving a step never waits for it. */
+              <Suspense key={claim.timeline.length} fallback={<><p className="note">Loading agent activity. This can take a few seconds.</p><div className="working-bar" /></>}>
+                <AgentActivity claimId={card.claim_id} />
+              </Suspense>
+            )}
           </section>
         </div>
       </div>
     </div>
+  );
+}
+
+/** Only what has been recorded, in the order it happens. */
+function recorded(found: ClaimDetail["findings"]): [string, string][] {
+  const yesNo = (value: boolean | null) => (value === null ? null : value ? "Yes" : "No");
+  const dollars = (value: number | null) => (value === null ? null : formatDollars(value));
+  const rows: [string, string | null][] = [
+    ["Policy active", yesNo(found.policy_active_on_loss_date)],
+    ["Loss covered", yesNo(found.coverage_confirmed)],
+    ["Liability", found.liability_finding],
+    ["Recommended", dollars(found.recommended_amount)],
+    ["Decision", found.decision && DECISION_LABEL[found.decision]],
+    ["Appeal", found.appeal_outcome && APPEAL_LABEL[found.appeal_outcome]],
+    ["Approved", dollars(found.approved_amount)],
+    ["Reason", found.decision_reason],
+  ];
+  return rows.filter((row): row is [string, string] => row[1] !== null);
+}
+
+type StepProps = {
+  claim: ClaimDetail;
+  user: Person & { isManager: boolean };
+  team: TeamInfo;
+  stages: StageInfo[];
+  handlers: HandlerRow[];
+};
+
+/** What the claim needs now: a step, an email to approve, or only time. */
+function NextStep({ claim, user, team, stages, handlers }: StepProps) {
+  const { card, step, pending, agent } = claim;
+  const here = `/claims/${card.claim_id}`;
+  const handler = team.handlers.find((person) => person.user_id === card.handler_id);
+  const isTheirs = (owner: "handler" | "manager") => user.isManager === (owner === "manager");
+  const someoneElse = (owner: "handler" | "manager") => {
+    const person = owner === "manager" ? team.manager : handler;
+    return (
+      <div className="row">
+        <span>This is waiting for {person?.name ?? "a handler"}.</span>
+        {person && <ViewAs person={person} isManager={owner === "manager"} returnTo={here} />}
+      </div>
+    );
+  };
+
+  const review = (item: DraftToApprove) => {
+    const owner = item.draft.status === "awaiting_manager" ? "manager" : "handler";
+    return isTheirs(owner) ? (
+      <DraftReview key={item.draft.draft_id + item.draft.status + item.notes.length} item={item} reviewers={[user]} />
+    ) : (
+      <div key={item.draft.draft_id} className={styles.other}>
+        <h3>Email to approve: {item.draft.subject}</h3>
+        {someoneElse(owner)}
+      </div>
+    );
+  };
+  const panel = step && (step.ready && !isTheirs(step.owner) ? (
+    <div className={styles.other}>
+      <h3>{STEP_TITLE[step.kind]}</h3>
+      {someoneElse(step.owner)}
+    </div>
+  ) : (
+    <ClaimStepPanel
+      key={JSON.stringify([step.kind, step.suggestion, step.manager_note])}
+      step={step}
+      userId={user.user_id}
+      stages={stages}
+      handlers={handlers}
+      recommendedAmount={claim.findings.recommended_amount}
+      working={agent === "working"}
+    />
+  ));
+
+  return (
+    <section aria-labelledby="next" className={styles.next}>
+      <h2 id="next">Next step</h2>
+      {agent === "working" && (
+        <div role="status" className={styles.working}>
+          <p>The agent is working on this claim</p>
+          <div className="working-bar" />
+        </div>
+      )}
+      {agent === "failed" && (
+        <div role="alert" className="row">
+          <p className="error">The agent couldn&apos;t finish. {claim.agent_error && agentErrorText(claim.agent_error)}</p>
+          <RetryButton claimId={card.claim_id} />
+        </div>
+      )}
+      {pending.filter(({ draft }) => draft.is_letter).map(review)}
+      {step?.ready && panel}
+      {pending.filter(({ draft }) => !draft.is_letter).map(review)}
+      {!step?.ready && panel}
+      {!step && pending.length === 0 && <p>Nothing is needed from a person now.</p>}
+      {card.handler_id && (
+        <ClaimTools
+          claimId={card.claim_id}
+          userId={user.user_id}
+          isManager={user.isManager}
+          handlerId={card.handler_id}
+          contacts={claim.contacts}
+          handlers={handlers}
+        />
+      )}
+    </section>
   );
 }

@@ -69,6 +69,26 @@ export type ClaimDetail = {
   open_items: OpenItem[];
   documents: DocumentLine[];
   timeline: TimelineEntry[];
+  findings: Findings;
+  step: ClaimStep | null; // null once the claim is closed
+  pending: DraftToApprove[];
+  agent: AgentState;
+  agent_error: string | null;
+};
+
+export type Decision = "approved" | "partially_approved" | "denied";
+export type AppealOutcome = "upheld" | "overturned";
+
+/** What people have recorded. Null means not recorded yet. */
+export type Findings = {
+  policy_active_on_loss_date: boolean | null;
+  coverage_confirmed: boolean | null;
+  liability_finding: string | null;
+  recommended_amount: number | null; // internal
+  decision: Decision | null;
+  decision_reason: string | null;
+  approved_amount: number | null;
+  appeal_outcome: AppealOutcome | null;
 };
 
 export type HandlerRow = {
@@ -146,6 +166,8 @@ export type EmailDraft = {
   created_at: string;
   handler_approved_by: string | null;
   manager_approved_by: string | null;
+  handler_notes: string[]; // never part of the email
+  is_letter: boolean; // the official decision or final letter
 };
 
 export type Email = {
@@ -165,6 +187,7 @@ export type DraftToApprove = {
   handler_name: string | null;
   answers: Email[]; // oldest first
   notes: string[]; // why the manager sent it back, oldest first
+  moved_since: boolean; // the claim changed stage after this was written
 };
 
 export type MoveToConfirm = {
@@ -190,8 +213,76 @@ export type ClaimDocument = {
   text: string;
 };
 
+// What a claim needs from a person. Mirrors backend/claims/approvals/steps.py and the actions in schemas.py.
+
+/** From the agent. Which answer it gives depends on the stage. */
+export type Suggestion = {
+  policy_active?: boolean | null;
+  covered?: boolean | null;
+  finding?: string | null;
+  amount?: number | null;
+  evidence: string[];
+  check_first: string[];
+};
+
+export type StepKind =
+  | "assign" | "details" | "acknowledgement" | "coverage" | "documents" | "liability" | "damage" | "amount"
+  | "decision" | "letter_facts" | "letter" | "appeal_wait" | "appeal" | "appeal_decision" | "move" | "close";
+
+export type ClaimStep = {
+  claim_id: string;
+  policyholder_name: string;
+  stage: string;
+  kind: StepKind;
+  owner: "handler" | "manager";
+  owner_id: string | null;
+  ready: boolean; // false when there is nothing to do but wait
+  since: string;
+  waiting_for: string | null;
+  to_stage: string | null;
+  needs: string[];
+  suggestion: Suggestion | null;
+  suggested_handler_id: string | null;
+  recommendation: {
+    key: string;
+    outcome: AppealOutcome;
+    amount: number | null;
+    reason: string;
+    recommended_by: string;
+    recommended_at: string;
+  } | null;
+  manager_note: string | null;
+  can_request_documents: boolean;
+};
+
+export type ClaimAction =
+  | { action: "assign"; handler_id: string }
+  | { action: "details"; policy_number?: string; loss_date?: string }
+  | { action: "coverage"; policy_active: boolean; covered: boolean; reason?: string }
+  | { action: "liability"; finding: string }
+  | { action: "amount"; amount: string }
+  | { action: "decision"; decision: Decision; reason?: string; amount?: string }
+  | { action: "letter_facts"; reason?: string; amount?: string }
+  | { action: "appeal"; outcome: AppealOutcome; reason: string; amount?: string }
+  | { action: "appeal_decision"; recommendation_key: string; approved: boolean; note?: string }
+  | { action: "move"; to_stage: string; reason?: string }
+  | { action: "close" }
+  | { action: "note"; text: string; is_call: boolean; waiting_on?: WaitingOn }
+  | { action: "email"; to_address: string; subject: string; body: string; waiting_on?: WaitingOn };
+
+export type ActionResult = { stage: StageInfo; closed: boolean; email: DraftStatus | null };
+
+export type NewClaim = {
+  name: string;
+  policy_number: string | null;
+  vin: string | null;
+  loss_date: string | null;
+  circumstances: string[];
+};
+export type NewClaimGuess = Omit<NewClaim, "name"> & { name: string | null };
+
 export type DocumentToCheck = { policyholder_name: string; document: ClaimDocument };
-export type Queue = { drafts: DraftToApprove[]; moves: MoveToConfirm[]; documents: DocumentToCheck[] };
+export type Queue = { drafts: DraftToApprove[]; moves: MoveToConfirm[]; documents: DocumentToCheck[]; steps: ClaimStep[] };
 
 export type DraftDecision = {
   user_id: string;
@@ -298,3 +389,17 @@ export type RunSummary = {
 };
 
 export type SwarmView = { model: string; waiting_emails: number; current: SwarmProgress; history: RunSummary[] };
+
+export type RunEmail = { email_id: string; subject: string; body: string; sent_at: string };
+
+/** What the latest run did on one claim. */
+export type ReviewItem = {
+  claim_id: string;
+  policyholder_name: string;
+  stage: StageInfo;
+  handler: Person | null;
+  error: string | null;
+  received: RunEmail[]; // oldest first
+  sent: RunEmail[];
+  pending: DraftToApprove[];
+};
