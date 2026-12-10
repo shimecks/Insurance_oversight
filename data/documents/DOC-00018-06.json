@@ -1,0 +1,29 @@
+{
+  "document_id": "DOC-00018-06",
+  "claim_id": "CLM-2026-00018",
+  "type": "loan_details",
+  "source_file": "loan_details_00018_06.pdf",
+  "received_at": "2026-11-20T20:40:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "policyholder_name": {
+      "value": "George Okafor",
+      "confidence": 0.93
+    },
+    "lender_name": {
+      "value": "Example Credit Union",
+      "confidence": 0.97
+    },
+    "lender_phone": {
+      "value": "555-0120",
+      "confidence": 0.97
+    },
+    "account_number": {
+      "value": "LN-9018",
+      "confidence": 0.99
+    }
+  },
+  "text": "LOAN OR LEASE DETAILS\nPolicyholder name: George Okafor\nLender name: Example Credit Union\nLender phone: 555-0120\nAccount number: LN-9018"
+}

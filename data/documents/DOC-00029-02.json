@@ -1,0 +1,25 @@
+{
+  "document_id": "DOC-00029-02",
+  "claim_id": "CLM-2026-00029",
+  "type": "drivers_license",
+  "source_file": "drivers_license_00029_02.pdf",
+  "received_at": "2026-12-08T20:15:00Z",
+  "verification": "pending",
+  "verification_set_by": null,
+  "verification_reason": null,
+  "fields": {
+    "driver_name": {
+      "value": "Mei Zhou",
+      "confidence": 0.95
+    },
+    "license_number": {
+      "value": "S4117777",
+      "confidence": 0.93
+    },
+    "expiry_date": {
+      "value": "2029-05-31",
+      "confidence": 0.92
+    }
+  },
+  "text": "DRIVER'S LICENSE\nDriver name: Mei Zhou\nLicense number: S4117777\nExpiry date: 2029-05-31"
+}

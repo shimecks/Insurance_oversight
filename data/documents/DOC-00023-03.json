@@ -1,0 +1,25 @@
+{
+  "document_id": "DOC-00023-03",
+  "claim_id": "CLM-2026-00023",
+  "type": "drivers_license",
+  "source_file": "drivers_license_00023_03.pdf",
+  "received_at": "2026-12-01T22:45:00Z",
+  "verification": "pending",
+  "verification_set_by": "system",
+  "verification_reason": "license_number was read with 0.71 confidence, below 0.90",
+  "fields": {
+    "driver_name": {
+      "value": "Rosa Delgado",
+      "confidence": 0.94
+    },
+    "license_number": {
+      "value": "S4114099",
+      "confidence": 0.71
+    },
+    "expiry_date": {
+      "value": "2029-05-31",
+      "confidence": 0.93
+    }
+  },
+  "text": "DRIVER'S LICENSE\nDriver name: Rosa Delgado\nLicense number: S4114099\nExpiry date: 2029-05-31"
+}

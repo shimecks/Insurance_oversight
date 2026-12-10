@@ -14,6 +14,8 @@
   estimate: 6240
   intake: {opened: 10-19 09:20, assigned: 10-19 15:00, acknowledged: 10-20 10:10, covered: 10-21 11:30}
   steps:
+    - {at: 10-22 09:00, received: "Should I wait for the repair before I send photos?", subject: Photos}
+    - {at: 10-22 15:00, sent: "Dear Peter,\n\nNo. Please take the photos before any work starts.\n\nTom Becker", subject: Photos, waiting_on: claimant}
     - {at: 10-27 13:05, received: "Here is everything on your list.", documents: [required]}
     - {at: 10-28 10:00, move: investigation, why: "All required documents are verified."}
     - {at: 10-30 14:20, move: damage, why: "Single-vehicle collision with no dispute about fault.", set: {liability_finding: "Policyholder at fault, single vehicle"}}
@@ -133,6 +135,8 @@
   estimate: 3890
   intake: {opened: 11-16 09:00, assigned: 11-16 14:30, acknowledged: 11-17 10:20, covered: 11-18 15:00}
   steps:
+    - {at: 11-19 10:00, received: "My clinic gave me a statement with only a balance. Is that enough?", subject: Clinic bill}
+    - {at: 11-19 17:00, sent: "Dear Colin,\n\nPlease ask them for an itemized bill that shows the treatment and the date.\n\nTom Becker", subject: Clinic bill, waiting_on: claimant}
     - {at: 11-24 16:45, received: "Everything you asked for is attached, including the clinic bill.", documents: [required]}
     - {at: 12-02 11:30, move: investigation, why: "All required documents are verified."}
     - {at: 12-04 10:15, note: "Left a message for the other driver's insurer about fault."}

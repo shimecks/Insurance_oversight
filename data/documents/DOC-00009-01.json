@@ -1,0 +1,55 @@
+{
+  "document_id": "DOC-00009-01",
+  "claim_id": "CLM-2026-00009",
+  "type": "claim_form",
+  "source_file": "claim_form_00009_01.pdf",
+  "received_at": "2026-11-03T15:20:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "claim_id": {
+      "value": "CLM-2026-00009",
+      "confidence": 0.97
+    },
+    "policy_number": {
+      "value": "PA-700333",
+      "confidence": 0.97
+    },
+    "loss_date": {
+      "value": "2026-10-23",
+      "confidence": 0.96
+    },
+    "loss_time": {
+      "value": "17:40",
+      "confidence": 0.95
+    },
+    "loss_location": {
+      "value": "Station Road, Millbrook",
+      "confidence": 0.98
+    },
+    "description": {
+      "value": "A van clipped my car at the Station Road roundabout on October 23.",
+      "confidence": 0.97
+    },
+    "vehicle_use": {
+      "value": "Personal",
+      "confidence": 0.98
+    },
+    "people_involved": {
+      "value": [
+        "Sofia Andersson"
+      ],
+      "confidence": 0.96
+    },
+    "signature": {
+      "value": true,
+      "confidence": 0.93
+    },
+    "signed_date": {
+      "value": "2026-11-02",
+      "confidence": 0.93
+    }
+  },
+  "text": "CLAIM FORM\nClaim id: CLM-2026-00009\nPolicy number: PA-700333\nLoss date: 2026-10-23\nLoss time: 17:40\nLoss location: Station Road, Millbrook\nDescription: A van clipped my car at the Station Road roundabout on October 23.\nVehicle use: Personal\nPeople involved: Sofia Andersson\nSignature: Yes\nSigned date: 2026-11-02"
+}

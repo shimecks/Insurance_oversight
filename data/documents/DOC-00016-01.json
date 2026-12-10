@@ -1,0 +1,55 @@
+{
+  "document_id": "DOC-00016-01",
+  "claim_id": "CLM-2026-00016",
+  "type": "claim_form",
+  "source_file": "claim_form_00016_01.pdf",
+  "received_at": "2026-11-25T14:10:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "claim_id": {
+      "value": "CLM-2026-00016",
+      "confidence": 0.93
+    },
+    "policy_number": {
+      "value": "PA-700592",
+      "confidence": 0.93
+    },
+    "loss_date": {
+      "value": "2026-11-19",
+      "confidence": 0.99
+    },
+    "loss_time": {
+      "value": "17:40",
+      "confidence": 0.92
+    },
+    "loss_location": {
+      "value": "Quarry Road, Millbrook",
+      "confidence": 0.94
+    },
+    "description": {
+      "value": "I hit a mailbox and a fence post on Quarry Road on November 19. The front bumper and left headlight are broken.",
+      "confidence": 0.93
+    },
+    "vehicle_use": {
+      "value": "Personal",
+      "confidence": 0.94
+    },
+    "people_involved": {
+      "value": [
+        "Caleb Winters"
+      ],
+      "confidence": 0.96
+    },
+    "signature": {
+      "value": true,
+      "confidence": 0.94
+    },
+    "signed_date": {
+      "value": "2026-11-24",
+      "confidence": 0.97
+    }
+  },
+  "text": "CLAIM FORM\nClaim id: CLM-2026-00016\nPolicy number: PA-700592\nLoss date: 2026-11-19\nLoss time: 17:40\nLoss location: Quarry Road, Millbrook\nDescription: I hit a mailbox and a fence post on Quarry Road on November 19. The front bumper and left headlight are broken.\nVehicle use: Personal\nPeople involved: Caleb Winters\nSignature: Yes\nSigned date: 2026-11-24"
+}

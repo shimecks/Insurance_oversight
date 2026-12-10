@@ -1,0 +1,55 @@
+{
+  "document_id": "DOC-00004-01",
+  "claim_id": "CLM-2026-00004",
+  "type": "claim_form",
+  "source_file": "claim_form_00004_01.pdf",
+  "received_at": "2026-09-22T16:40:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "claim_id": {
+      "value": "CLM-2026-00004",
+      "confidence": 0.95
+    },
+    "policy_number": {
+      "value": "PA-700148",
+      "confidence": 0.99
+    },
+    "loss_date": {
+      "value": "2026-09-11",
+      "confidence": 0.94
+    },
+    "loss_time": {
+      "value": "17:40",
+      "confidence": 0.97
+    },
+    "loss_location": {
+      "value": "Union Avenue, Northfield",
+      "confidence": 0.96
+    },
+    "description": {
+      "value": "Another car and mine collided at the Union Avenue lights on September 11. The other driver says I ran the light, but I did not.",
+      "confidence": 0.93
+    },
+    "vehicle_use": {
+      "value": "Personal",
+      "confidence": 0.94
+    },
+    "people_involved": {
+      "value": [
+        "Omar Siddiqui"
+      ],
+      "confidence": 0.95
+    },
+    "signature": {
+      "value": true,
+      "confidence": 0.99
+    },
+    "signed_date": {
+      "value": "2026-09-21",
+      "confidence": 0.97
+    }
+  },
+  "text": "CLAIM FORM\nClaim id: CLM-2026-00004\nPolicy number: PA-700148\nLoss date: 2026-09-11\nLoss time: 17:40\nLoss location: Union Avenue, Northfield\nDescription: Another car and mine collided at the Union Avenue lights on September 11. The other driver says I ran the light, but I did not.\nVehicle use: Personal\nPeople involved: Omar Siddiqui\nSignature: Yes\nSigned date: 2026-09-21"
+}

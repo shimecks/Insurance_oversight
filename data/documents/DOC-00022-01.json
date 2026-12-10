@@ -1,0 +1,55 @@
+{
+  "document_id": "DOC-00022-01",
+  "claim_id": "CLM-2026-00022",
+  "type": "claim_form",
+  "source_file": "claim_form_00022_01.pdf",
+  "received_at": "2026-11-24T21:45:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "claim_id": {
+      "value": "CLM-2026-00022",
+      "confidence": 0.92
+    },
+    "policy_number": {
+      "value": "PA-700814",
+      "confidence": 0.96
+    },
+    "loss_date": {
+      "value": "2026-11-13",
+      "confidence": 0.94
+    },
+    "loss_time": {
+      "value": "17:40",
+      "confidence": 0.97
+    },
+    "loss_location": {
+      "value": "Maple Street, Millbrook",
+      "confidence": 0.99
+    },
+    "description": {
+      "value": "I was rear-ended on Maple Street on November 13. My neck has been sore since.",
+      "confidence": 0.92
+    },
+    "vehicle_use": {
+      "value": "Personal",
+      "confidence": 0.95
+    },
+    "people_involved": {
+      "value": [
+        "Colin Mercer"
+      ],
+      "confidence": 0.96
+    },
+    "signature": {
+      "value": true,
+      "confidence": 0.99
+    },
+    "signed_date": {
+      "value": "2026-11-23",
+      "confidence": 0.96
+    }
+  },
+  "text": "CLAIM FORM\nClaim id: CLM-2026-00022\nPolicy number: PA-700814\nLoss date: 2026-11-13\nLoss time: 17:40\nLoss location: Maple Street, Millbrook\nDescription: I was rear-ended on Maple Street on November 13. My neck has been sore since.\nVehicle use: Personal\nPeople involved: Colin Mercer\nSignature: Yes\nSigned date: 2026-11-23"
+}

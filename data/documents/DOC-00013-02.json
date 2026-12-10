@@ -1,0 +1,25 @@
+{
+  "document_id": "DOC-00013-02",
+  "claim_id": "CLM-2026-00013",
+  "type": "drivers_license",
+  "source_file": "drivers_license_00013_02.pdf",
+  "received_at": "2026-11-24T16:00:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "driver_name": {
+      "value": "Helen Strand",
+      "confidence": 0.99
+    },
+    "license_number": {
+      "value": "S4107969",
+      "confidence": 0.99
+    },
+    "expiry_date": {
+      "value": "2029-05-31",
+      "confidence": 0.96
+    }
+  },
+  "text": "DRIVER'S LICENSE\nDriver name: Helen Strand\nLicense number: S4107969\nExpiry date: 2029-05-31"
+}

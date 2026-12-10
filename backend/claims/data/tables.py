@@ -48,6 +48,14 @@ emails = Table(
     _data(),
 )
 
+drafts = Table(
+    "drafts", metadata,
+    Column("draft_id", String, primary_key=True),
+    Column("claim_id", String, nullable=False, index=True),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    _data(),
+)
+
 timeline = Table(
     "timeline", metadata,
     Column("position", Integer, primary_key=True, autoincrement=True),  # orders events at the same moment

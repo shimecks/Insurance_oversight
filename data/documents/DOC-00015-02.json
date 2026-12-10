@@ -1,0 +1,25 @@
+{
+  "document_id": "DOC-00015-02",
+  "claim_id": "CLM-2026-00015",
+  "type": "drivers_license",
+  "source_file": "drivers_license_00015_02.pdf",
+  "received_at": "2026-11-20T14:15:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "driver_name": {
+      "value": "Beatriz Fonseca",
+      "confidence": 0.97
+    },
+    "license_number": {
+      "value": "S4109195",
+      "confidence": 0.94
+    },
+    "expiry_date": {
+      "value": "2029-05-31",
+      "confidence": 0.98
+    }
+  },
+  "text": "DRIVER'S LICENSE\nDriver name: Beatriz Fonseca\nLicense number: S4109195\nExpiry date: 2029-05-31"
+}

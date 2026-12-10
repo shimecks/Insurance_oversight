@@ -8,7 +8,7 @@ from sqlalchemy.dialects.sqlite import insert  # Postgres has the same function 
 
 from claims.data import tables as t
 from claims.data.views import ClaimDetail, ClaimSummary, Dataset, ResponseTime, Simulation
-from claims.models import Claim, ClaimBrief, Direction, Document, Email, Model, Role, Team, TimelineEvent, User
+from claims.models import Claim, ClaimBrief, Direction, Document, Email, EmailDraft, Model, Role, Team, TimelineEvent, User
 
 DEFAULT_PATH = Path(__file__).parents[3] / "data" / "claims.db"
 
@@ -37,6 +37,12 @@ def _email_row(email: Email, is_new: bool) -> dict:
         claim_id=email.claim_id,
         sent_at=email.sent_at.astimezone(UTC),
         is_new=is_new,
+    )
+
+
+def _draft_row(draft: EmailDraft) -> dict:
+    return _row(
+        draft, draft_id=draft.draft_id, claim_id=draft.claim_id, created_at=draft.created_at.astimezone(UTC)
     )
 
 
@@ -115,13 +121,16 @@ class ClaimStore:
                 timeline=rows(t.timeline, t.timeline.c.occurred_at, t.timeline.c.position),
             )
 
-    def append_event(self, entry: TimelineEvent, claim: Claim | None = None) -> bool:
+    def append_event(
+        self, entry: TimelineEvent, claim: Claim | None = None, draft: EmailDraft | None = None
+    ) -> bool:
         """Record an event once. Returns False, and changes nothing, if its key was already recorded.
 
-        Pass the updated claim to save both together, so a retry can't apply the same change twice.
+        Pass the updated claim or draft to save them together, so a retry can't apply the same change twice.
         """
-        if claim and claim.claim_id != entry.claim_id:
-            raise ValueError(f"An event for {entry.claim_id} can't update {claim.claim_id}")
+        for changed in (claim, draft):
+            if changed and changed.claim_id != entry.claim_id:
+                raise ValueError(f"An event for {entry.claim_id} can't update {changed.claim_id}")
         statement = (
             insert(t.timeline)
             .values(_event_row(entry))
@@ -133,6 +142,8 @@ class ClaimStore:
                 return False
             if claim:
                 _upsert(connection, t.claims, _claim_row(claim))
+            if draft:
+                _upsert(connection, t.drafts, _draft_row(draft))
             return True
 
     def save_brief(self, brief: ClaimBrief) -> None:
@@ -222,6 +233,27 @@ class ClaimStore:
             and (email.email_id in answered_at or email.email_id not in answered_by_agent)
         ]
 
+    # Drafts
+
+    def save_draft(self, draft: EmailDraft) -> None:
+        with self._engine.begin() as connection:
+            _upsert(connection, t.drafts, _draft_row(draft))
+
+    def get_draft(self, draft_id: str) -> EmailDraft | None:
+        with self._engine.connect() as connection:
+            data = connection.scalar(select(t.drafts.c.data).where(t.drafts.c.draft_id == draft_id))
+        return EmailDraft.model_validate(data) if data else None
+
+    def list_drafts(self, claim_id: str | None = None, team_id: str | None = None) -> list[EmailDraft]:
+        """Drafts, oldest first. Filters by claim, team or both."""
+        query = select(t.drafts.c.data).order_by(t.drafts.c.created_at, t.drafts.c.draft_id)
+        if claim_id:
+            query = query.where(t.drafts.c.claim_id == claim_id)
+        if team_id:
+            query = query.join(t.claims, t.claims.c.claim_id == t.drafts.c.claim_id).where(t.claims.c.team_id == team_id)
+        with self._engine.connect() as connection:
+            return [EmailDraft.model_validate(data) for data in connection.scalars(query)]
+
     # Simulator
 
     def get_simulation(self) -> Simulation | None:
@@ -247,6 +279,7 @@ class ClaimStore:
                 *(_email_row(email, is_new=False) for email in dataset.emails),
                 *(_email_row(email, is_new=True) for email in dataset.new_emails),
             ],
+            t.drafts: [_draft_row(draft) for draft in dataset.drafts],
             t.timeline: [_event_row(entry) for entry in dataset.events],
             t.simulation: [_row(dataset.simulation, id=1)],
         }

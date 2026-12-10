@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 import yaml
 from pydantic import AwareDatetime, BeforeValidator, Field, TypeAdapter, model_validator
 
-from claims.models import Circumstance, ClaimStatus, EmailType, Model, Stage, Team, User, WaitingOn
+from claims.models import Circumstance, Claim, ClaimStatus, Contact, EmailType, Model, Stage, Team, User, WaitingOn
 
 DATA_DIR = Path(__file__).parents[3] / "data"
 TEAM_ID = "team-1"  # the demo has one team
@@ -32,7 +32,6 @@ class DocumentSpec(Model):
 
     type: str
     fields: dict[str, Any] = {}  # a value, or {value, confidence}. Null removes the field.
-    pending: str | None = None  # why the automatic check left it for the handler
     rejected: str | None = None  # why the handler rejected it
     by_handler: bool = False  # verified by the handler, not by the automatic check
 
@@ -123,6 +122,29 @@ class ClaimSpec(Model):
     @property
     def vin(self) -> str:
         return f"1SYN26TEST{self.id:07}"
+
+    def new_claim(self) -> Claim:
+        """The claim as it was when it opened."""
+        contacts = [Contact(name=self.name, email=self.email, party=WaitingOn.CLAIMANT, verified=True)]
+        if self.third_party:
+            contacts.append(Contact(**dict(self.third_party), party=WaitingOn.THIRD_PARTY, verified=True))
+        facts = {
+            "vin": self.vin,
+            "policy_number": self.policy_number,
+            "loss_date": self.loss_date,
+            "driver_name": self.driver or self.name,
+            "injured_name": self.injured,
+        }
+        return Claim(
+            claim_id=self.claim_id,
+            team_id=TEAM_ID,
+            policyholder_name=self.name,
+            circumstances=self.circumstances,
+            contacts=contacts,
+            stage_entered_at=self.intake.opened,
+            clock_started_at=self.intake.opened,
+            **{name: value for name, value in facts.items() if name not in self.missing},
+        )
 
 
 class NewEmail(Model):

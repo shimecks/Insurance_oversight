@@ -7,10 +7,9 @@ from zlib import crc32
 
 from claims.data.scenarios import DATA_DIR, YEAR, ZONE, ClaimSpec, DocumentSpec, NewEmail
 from claims.knowledge.checklist import load_requirements, required_documents
+from claims.knowledge.verify import check_document
 from claims.models import Document, ExtractedField, Verification
-
-# Nothing on these can be matched to the claim, so a handler always checks them.
-HANDLER_ONLY = {"damage_photos", "other_driver_details", "vehicle_keys"}
+from claims.rules import load_config
 
 
 def create_documents(claims: list[ClaimSpec], new_emails: list[NewEmail]) -> list[Document]:
@@ -22,7 +21,7 @@ def create_documents(claims: list[ClaimSpec], new_emails: list[NewEmail]) -> lis
                 received.append(_create(spec, claim, step.at, len(received) + 1, processed=True))
         for email in new_emails:
             if email.claim == claim.id:
-                for spec in email.documents:
+                for spec in _expand(email.documents, claim, received):
                     received.append(_create(spec, claim, email.at, len(received) + 1, processed=False))
         documents += received
     return documents
@@ -49,7 +48,12 @@ def _expand(specs: tuple[DocumentSpec, ...], claim: ClaimSpec, received: list[Do
     if len(named) == len(specs):
         return named
     have = {spec.type for spec in named} | {d.type for d in received if d.verification is not Verification.REJECTED}
-    return named + [DocumentSpec(type=kind) for kind in required_documents(claim.circumstances) if kind not in have]
+    rules = load_requirements()["documents"]
+    return named + [
+        DocumentSpec(type=kind, by_handler=rules[kind].get("handler_only", False))
+        for kind in required_documents(claim.circumstances)
+        if kind not in have
+    ]
 
 
 def _create(spec: DocumentSpec, claim: ClaimSpec, at: datetime, number: int, *, processed: bool) -> Document:
@@ -64,28 +68,25 @@ def _create(spec: DocumentSpec, claim: ClaimSpec, at: datetime, number: int, *, 
             extracted |= value
         fields[name] = ExtractedField(**extracted)
 
-    verification, set_by, reason = Verification.VERIFIED, "system", None
-    if not processed:
-        verification, set_by = Verification.PENDING, None
-    elif spec.rejected:
-        verification, set_by, reason = Verification.REJECTED, claim.handler, spec.rejected
-    elif spec.pending:
-        verification, reason = Verification.PENDING, spec.pending
-    elif spec.by_handler or spec.type in HANDLER_ONLY:
-        set_by = claim.handler
-
-    return Document(
+    document = Document(
         document_id=document_id,
         claim_id=claim.claim_id,
         type=spec.type,
         source_file=f"{spec.type}_{claim.id:05}_{number:02}.pdf",
         received_at=at,
-        verification=verification,
-        verification_set_by=set_by,
-        verification_reason=reason,
+        verification=Verification.PENDING,
         fields=fields,
         text=_text(spec.type, fields),
     )
+    if not processed:
+        return document
+    if spec.rejected or spec.by_handler:
+        return document.evolve(
+            verification=Verification.REJECTED if spec.rejected else Verification.VERIFIED,
+            verification_set_by=claim.handler,
+            verification_reason=spec.rejected,
+        )
+    return check_document(claim.new_claim(), document, load_config().minimum_extraction_confidence)
 
 
 def _text(kind: str, fields: dict[str, ExtractedField]) -> str:

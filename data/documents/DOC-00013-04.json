@@ -1,0 +1,29 @@
+{
+  "document_id": "DOC-00013-04",
+  "claim_id": "CLM-2026-00013",
+  "type": "police_report",
+  "source_file": "police_report_00013_04.pdf",
+  "received_at": "2026-11-24T16:00:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "report_number": {
+      "value": "26-51183",
+      "confidence": 0.94
+    },
+    "police_department": {
+      "value": "Northfield Police",
+      "confidence": 0.97
+    },
+    "loss_date": {
+      "value": "2026-11-16",
+      "confidence": 0.92
+    },
+    "vin": {
+      "value": "1SYN26TEST0000013",
+      "confidence": 0.96
+    }
+  },
+  "text": "POLICE REPORT\nReport number: 26-51183\nPolice department: Northfield Police\nLoss date: 2026-11-16\nVin: 1SYN26TEST0000013"
+}

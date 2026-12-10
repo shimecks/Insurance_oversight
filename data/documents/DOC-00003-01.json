@@ -1,0 +1,55 @@
+{
+  "document_id": "DOC-00003-01",
+  "claim_id": "CLM-2026-00003",
+  "type": "claim_form",
+  "source_file": "claim_form_00003_01.pdf",
+  "received_at": "2026-09-08T22:20:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "claim_id": {
+      "value": "CLM-2026-00003",
+      "confidence": 0.96
+    },
+    "policy_number": {
+      "value": "PA-700111",
+      "confidence": 0.96
+    },
+    "loss_date": {
+      "value": "2026-08-28",
+      "confidence": 0.94
+    },
+    "loss_time": {
+      "value": "17:40",
+      "confidence": 0.97
+    },
+    "loss_location": {
+      "value": "Cedar Street, Millbrook",
+      "confidence": 0.99
+    },
+    "description": {
+      "value": "Someone keyed my car and broke two windows overnight on August 28 while it was parked on Cedar Street.",
+      "confidence": 0.95
+    },
+    "vehicle_use": {
+      "value": "Personal",
+      "confidence": 0.92
+    },
+    "people_involved": {
+      "value": [
+        "Renee Caldwell"
+      ],
+      "confidence": 0.92
+    },
+    "signature": {
+      "value": true,
+      "confidence": 0.99
+    },
+    "signed_date": {
+      "value": "2026-09-07",
+      "confidence": 0.99
+    }
+  },
+  "text": "CLAIM FORM\nClaim id: CLM-2026-00003\nPolicy number: PA-700111\nLoss date: 2026-08-28\nLoss time: 17:40\nLoss location: Cedar Street, Millbrook\nDescription: Someone keyed my car and broke two windows overnight on August 28 while it was parked on Cedar Street.\nVehicle use: Personal\nPeople involved: Renee Caldwell\nSignature: Yes\nSigned date: 2026-09-07"
+}

@@ -1,0 +1,37 @@
+{
+  "document_id": "DOC-00021-10",
+  "claim_id": "CLM-2026-00021",
+  "type": "wage_verification",
+  "source_file": "wage_verification_00021_10.pdf",
+  "received_at": "2026-11-19T22:20:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "claim_id": {
+      "value": "CLM-2026-00021",
+      "confidence": 0.97
+    },
+    "injured_name": {
+      "value": "Fatima Haddad",
+      "confidence": 0.96
+    },
+    "employer_name": {
+      "value": "Example Logistics",
+      "confidence": 0.97
+    },
+    "pay_rate": {
+      "value": "$28.50 per hour",
+      "confidence": 0.96
+    },
+    "usual_hours": {
+      "value": "40 hours a week",
+      "confidence": 0.99
+    },
+    "absence_start": {
+      "value": "2026-11-18",
+      "confidence": 0.95
+    }
+  },
+  "text": "EMPLOYER WAGE VERIFICATION\nClaim id: CLM-2026-00021\nInjured name: Fatima Haddad\nEmployer name: Example Logistics\nPay rate: $28.50 per hour\nUsual hours: 40 hours a week\nAbsence start: 2026-11-18"
+}

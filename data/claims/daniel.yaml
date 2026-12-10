@@ -14,6 +14,8 @@
   estimate: 2450
   intake: {opened: 09-21 09:00, assigned: 09-21 11:00, acknowledged: 09-21 11:30, covered: 09-22 10:00}
   steps:
+    - {at: 09-22 15:00, received: "Can I send phone photos of the damage?", subject: Photos}
+    - {at: 09-22 17:10, sent: "Dear Gloria,\n\nYes. Please combine them into one PDF and make sure the license plate is visible in at least one.\n\nDaniel Reyes", subject: Photos, waiting_on: claimant}
     - {at: 09-24 14:10, received: "Attached are all the documents.", documents: [required]}
     - {at: 09-24 16:00, move: investigation, why: "All required documents are verified."}
     - {at: 09-25 10:30, move: damage, why: "Storm confirmed for that date.", set: {liability_finding: "Storm damage"}}
@@ -81,6 +83,8 @@
   third_party: {name: Millbrook Police Records, email: records@millbrookpolice.example}
   intake: {opened: 11-25 10:00, assigned: 11-25 11:20, acknowledged: 11-25 11:45, covered: 11-27 09:40}
   steps:
+    - {at: 11-30 09:30, received: "The police report will take two more days. Is that a problem?", subject: Police report}
+    - {at: 11-30 11:00, sent: "Dear Samuel,\n\nThat is fine. Send it when you have it, and send the other documents now if they are ready.\n\nDaniel Reyes", subject: Police report, waiting_on: claimant}
     - {at: 12-02 18:30, received: "Documents attached. The police report number is on the first page.", documents: [required]}
     - {at: 12-03 09:45, move: investigation, why: "All required documents are verified."}
     - {at: 12-04 10:30, sent: "Hello,\n\nPlease send any camera footage of Pine Street from November 24.\n\nDaniel Reyes", subject: Request for camera footage, waiting_on: third_party}

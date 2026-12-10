@@ -14,6 +14,8 @@
   estimate: 4150
   intake: {opened: 09-08 09:10, assigned: 09-09 10:00, acknowledged: 09-10 11:30, covered: 09-11 14:20}
   steps:
+    - {at: 09-14 10:00, received: "Do I have to use a particular repair shop for the estimate?", subject: Choosing a shop}
+    - {at: 09-16 15:30, sent: "Dear Janet,\n\nSorry for the wait. You can use any licensed shop, as long as the estimate is itemized.\n\nCarla Nguyen", subject: Choosing a shop, waiting_on: claimant}
     - {at: 09-17 08:30, received: "Here are my documents.", documents: [required]}
     - {at: 09-18 10:00, move: investigation, why: "All required documents are verified."}
     - {at: 09-23 13:40, move: damage, why: "Hail confirmed for that date.", set: {liability_finding: "Hail confirmed by weather records"}}
@@ -40,6 +42,8 @@
   estimate: 5675
   intake: {opened: 10-26 09:45, assigned: 10-27 10:00, acknowledged: 10-28 11:15, covered: 10-29 16:00}
   steps:
+    - {at: 10-30 09:00, received: "Do you need the van driver's insurance details as well?", subject: Other driver}
+    - {at: 11-02 16:00, sent: "Dear Sofia,\n\nApologies for the delay. Yes, please send their insurer and policy number.\n\nCarla Nguyen", subject: Other driver, waiting_on: claimant}
     - {at: 11-03 10:20, received: "Documents attached.", documents: [required]}
     - {at: 11-04 14:00, move: investigation, why: "All required documents are verified."}
     - {at: 11-09 10:30, move: damage, why: "Fault agreed with the other insurer.", set: {liability_finding: "Other driver at fault"}}
@@ -86,7 +90,7 @@
     - {at: 11-06 10:00, move: investigation, why: "All required documents are verified."}
     - {at: 11-12 15:00, move: damage, why: "Investigation finished.", set: {liability_finding: "Policyholder at fault, single vehicle"}}
     - {at: 11-16 09:40, move: evaluation, why: "Repair estimate received."}
-    - {at: 11-30 18:10, received: "Hi, I have not heard anything for two weeks. Is there any news?", subject: Any news?}
+    - {at: 11-30 18:10, received: "Hi, I have not heard anything for two weeks. Is there any news?", subject: "Any news?"}
 
 - id: 13
   handler: carla
@@ -102,6 +106,8 @@
   estimate: 3360
   intake: {opened: 11-17 09:30, assigned: 11-17 16:10, acknowledged: 11-18 14:00, covered: 11-19 15:30}
   steps:
+    - {at: 11-20 10:00, received: "Is a scan of my license good enough?", subject: License scan}
+    - {at: 11-23 15:00, sent: "Dear Helen,\n\nYes, as long as both sides are easy to read.\n\nCarla Nguyen", subject: License scan, waiting_on: claimant}
     - {at: 11-24 11:00, received: "All documents attached, thank you.", documents: [required]}
     - {at: 11-25 10:45, move: investigation, why: "All required documents are verified."}
     - {at: 12-01 09:20, move: damage, why: "No dispute about fault.", set: {liability_finding: "Policyholder at fault, single vehicle"}}

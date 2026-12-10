@@ -105,11 +105,11 @@
   body: "I found my policy number. It is PA-701480."
 
 - id: EML-90015
-  at: 12-08 22:10
-  claim: 7
-  from_address: denise.whitaker@example.com
-  subject: "CLM-2026-00007 quick question"
-  body: "Is it too late to appeal? I have been away and only opened your letter this week."
+  at: 12-08 20:30
+  claim: 12
+  from_address: andre.baptiste@example.com
+  subject: "CLM-2026-00012"
+  body: "Still nothing. I would like to speak to your manager, please."
 
 - id: EML-90016
   at: 12-09 08:20

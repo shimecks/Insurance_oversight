@@ -1,0 +1,55 @@
+{
+  "document_id": "DOC-00020-01",
+  "claim_id": "CLM-2026-00020",
+  "type": "claim_form",
+  "source_file": "claim_form_00020_01.pdf",
+  "received_at": "2026-12-02T23:30:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "claim_id": {
+      "value": "CLM-2026-00020",
+      "confidence": 0.99
+    },
+    "policy_number": {
+      "value": "PA-700740",
+      "confidence": 0.95
+    },
+    "loss_date": {
+      "value": "2026-11-24",
+      "confidence": 0.93
+    },
+    "loss_time": {
+      "value": "17:40",
+      "confidence": 0.98
+    },
+    "loss_location": {
+      "value": "Pine Street, Millbrook",
+      "confidence": 0.92
+    },
+    "description": {
+      "value": "A truck sideswiped me on Pine Street on November 24 and did not stop.",
+      "confidence": 0.93
+    },
+    "vehicle_use": {
+      "value": "Personal",
+      "confidence": 0.94
+    },
+    "people_involved": {
+      "value": [
+        "Samuel Greer"
+      ],
+      "confidence": 0.97
+    },
+    "signature": {
+      "value": true,
+      "confidence": 0.96
+    },
+    "signed_date": {
+      "value": "2026-12-01",
+      "confidence": 0.97
+    }
+  },
+  "text": "CLAIM FORM\nClaim id: CLM-2026-00020\nPolicy number: PA-700740\nLoss date: 2026-11-24\nLoss time: 17:40\nLoss location: Pine Street, Millbrook\nDescription: A truck sideswiped me on Pine Street on November 24 and did not stop.\nVehicle use: Personal\nPeople involved: Samuel Greer\nSignature: Yes\nSigned date: 2026-12-01"
+}

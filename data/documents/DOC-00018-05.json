@@ -1,0 +1,17 @@
+{
+  "document_id": "DOC-00018-05",
+  "claim_id": "CLM-2026-00018",
+  "type": "vehicle_keys",
+  "source_file": "vehicle_keys_00018_05.pdf",
+  "received_at": "2026-11-20T20:40:00Z",
+  "verification": "verified",
+  "verification_set_by": "luke",
+  "verification_reason": null,
+  "fields": {
+    "key_count": {
+      "value": 2,
+      "confidence": 0.96
+    }
+  },
+  "text": "VEHICLE KEYS\nKey count: 2"
+}

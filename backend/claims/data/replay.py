@@ -125,26 +125,7 @@ class Replay:
         self.unanswered: str | None = None  # the latest email that needs the handler
         self.keys: set[str] = set()
 
-        contacts = [Contact(name=spec.name, email=spec.email, party=WaitingOn.CLAIMANT, verified=True)]
-        if spec.third_party:
-            contacts.append(Contact(**dict(spec.third_party), party=WaitingOn.THIRD_PARTY, verified=True))
-        facts = {
-            "vin": spec.vin,
-            "policy_number": spec.policy_number,
-            "loss_date": spec.loss_date,
-            "driver_name": spec.driver or spec.name,
-            "injured_name": spec.injured,
-        }
-        self.claim = Claim(
-            claim_id=spec.claim_id,
-            team_id=team.team.team_id,
-            policyholder_name=spec.name,
-            circumstances=spec.circumstances,
-            contacts=contacts,
-            stage_entered_at=spec.intake.opened,
-            clock_started_at=spec.intake.opened,
-            **{name: value for name, value in facts.items() if name not in spec.missing},
-        )
+        self.claim = spec.new_claim()
         self.time = spec.intake.opened
 
     def run(self) -> None:
@@ -256,7 +237,7 @@ class Replay:
             for person in (handler_id, self.manager_id):
                 self._record(step.at, TimelineKind.APPROVAL, person, f"Approved: {email.subject}", email_id=email.email_id)
         data = {"email_id": email.email_id, "email_type": step.type.value, "automatic": False}
-        if self.unanswered:
+        if self.unanswered and contact.party is WaitingOn.CLAIMANT:
             data["answers_email_id"] = self.unanswered
             self.unanswered = None
         self._record(step.at, TimelineKind.EMAIL_SENT, handler_id, email.subject, **data)
@@ -328,7 +309,7 @@ class Replay:
             direction=direction,
             from_address=from_address,
             to_address=to_address,
-            subject=f"[{self.claim.claim_id}] {step.subject or 'Your claim'}",
+            subject=f"[{self.claim.claim_id}] {step.subject or ('Documents' if documents else 'Your claim')}",
             body=body,
             sent_at=step.at,
             document_ids=[d.document_id for d in documents],

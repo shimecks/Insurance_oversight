@@ -14,6 +14,8 @@
   estimate: 3940
   intake: {opened: 10-21 10:40, assigned: 10-22 09:30, acknowledged: 10-22 16:20, covered: 10-23 13:00}
   steps:
+    - {at: 10-26 11:00, received: "Where do I get a copy of the police report?", subject: Police report}
+    - {at: 10-27 15:00, sent: "Dear Marcus,\n\nThe records desk at Millbrook Police can give you one.\n\nAisha Khan", subject: Police report, waiting_on: claimant}
     - {at: 10-29 09:25, received: "Documents attached.", documents: [required]}
     - {at: 10-30 10:00, move: investigation, why: "All required documents are verified."}
     - {at: 11-04 14:00, move: damage, why: "Investigation finished.", set: {liability_finding: "Policyholder at fault, single vehicle"}}
@@ -36,6 +38,8 @@
   estimate: 5230
   intake: {opened: 11-20 09:00, assigned: 11-20 14:15, acknowledged: 11-23 09:30, covered: 11-24 11:10}
   steps:
+    - {at: 11-24 15:00, received: "The other driver gave me only a phone number. What else do you need?", subject: Other driver}
+    - {at: 11-25 14:00, sent: "Dear Isaac,\n\nPlease send their plate number too, and we will find their insurer.\n\nAisha Khan", subject: Other driver, waiting_on: claimant}
     - {at: 11-27 12:50, received: "All documents are attached.", documents: [required]}
     - {at: 11-30 09:40, move: investigation, why: "All required documents are verified."}
     - {at: 12-02 15:00, move: damage, why: "Both statements agree.", set: {liability_finding: "Other driver at fault"}}

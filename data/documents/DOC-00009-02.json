@@ -1,0 +1,25 @@
+{
+  "document_id": "DOC-00009-02",
+  "claim_id": "CLM-2026-00009",
+  "type": "drivers_license",
+  "source_file": "drivers_license_00009_02.pdf",
+  "received_at": "2026-11-03T15:20:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "driver_name": {
+      "value": "Sofia Andersson",
+      "confidence": 0.92
+    },
+    "license_number": {
+      "value": "S4105517",
+      "confidence": 0.92
+    },
+    "expiry_date": {
+      "value": "2029-05-31",
+      "confidence": 0.95
+    }
+  },
+  "text": "DRIVER'S LICENSE\nDriver name: Sofia Andersson\nLicense number: S4105517\nExpiry date: 2029-05-31"
+}
