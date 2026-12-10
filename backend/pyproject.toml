@@ -3,16 +3,20 @@ name = "claims"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+    "fastapi",
     "langchain-core",
     "langchain-openai",
     "langchain-text-splitters",
     "numpy",
+    "pydantic>=2",
     "python-dotenv",
     "pyyaml",
+    "tzdata",  # Windows has no time zone database of its own
+    "uvicorn",
 ]
 
 [dependency-groups]
-dev = ["pytest"]
+dev = ["httpx", "pytest"]
 
 [build-system]
 requires = ["hatchling"]
