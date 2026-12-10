@@ -4,7 +4,7 @@ Each session records its work under its step number from `ARCHITECTURE.md`.
 
 ## Step 1. Claim rules and shared models
 
-**Status:** built and committed on `worktree-claim-rules`, not merged into `main`. All 217 tests pass (December 9, 2026). Four questions below are waiting on the user.
+**Status:** built and committed on `worktree-claim-rules`, not merged into `main`. All 306 tests pass, including the merged `policy-docs` work (December 9, 2026).
 
 ### What was built
 
@@ -26,7 +26,7 @@ The job queue and claim lock are interfaces only. Step 6 writes the working vers
 
 - Import from `claims.models` and `claims.rules`.
 - Change a model with `claim.evolve(...)`. Pydantic's `model_copy` skips validation.
-- Change a claim's stage only with `move_claim`, and its clock only with `handler_acted`, `follow_up_sent` and `response_received`.
+- Change a claim's stage only with `move_claim`, and its clock or `waiting_on` only with the functions in `rules/updates.py`.
 - `assess` returns the same actions on every check until the claim changes. Skip any action whose `key` is already recorded.
 - Call `route_email` again just before sending, because the claim may have changed since the draft was written.
 
@@ -39,9 +39,11 @@ The job queue and claim lock are interfaces only. Step 6 writes the working vers
 - Out-of-office replies don't count as a response, so they don't restart the clock.
 - Automatic stage moves need 0.85 confidence, which is a placeholder.
 
-### Waiting on the user
+### Decided by the user on December 9, 2026
 
-1. **Denying a claim with no coverage.** Stage 3 needs confirmed coverage, so a lapsed policy gets stuck there. Suggested: let the handler move it straight to stage 8.
-2. **An appeal that arrives on day 61.** It is marked late and can't enter 9b, but nothing says how to reply. Suggested: the handler drafts a reply and the manager approves it.
-3. **Who acts next after an automatic answer to "what do you still need?"** The claim stays with the handler for now. Suggested: switch it to waiting on the claimant without restarting the clock.
-4. **Leaving stage 4 while documents are still being checked.** Allowed for now, because the plan says "received". The claimant policy says documents must pass our checks. Suggested: require verified documents.
+1. **No coverage:** the handler can move a claim from stage 3 straight to stage 8, where it can only be denied.
+2. **Appeal after day 60:** it doesn't go to 9b. The handler drafts a reply and the manager approves it.
+3. **Automatic answer to "what do you still need?":** a stage 4 claim switches to waiting on the claimant, and the clock doesn't restart. `document_reminder_sent` does this. The claim stays with the handler if the claimant has nothing left to send, or if the handler is already overdue.
+4. **Leaving stage 4:** every required document must be verified.
+
+`ARCHITECTURE.md` includes all four.

@@ -8,6 +8,7 @@ from claims.rules.config import AUTOMATIC_TYPES, RulesConfig
 from claims.rules.deadlines import APPEAL_STAGES
 from claims.rules.stale import APPROVAL_STAGES
 
+# A reply to a late appeal is an appeal email too, even after the claim has closed.
 MANAGER_TYPES = frozenset({EmailType.DENIAL, EmailType.PARTIAL_APPROVAL, EmailType.APPEAL})
 
 

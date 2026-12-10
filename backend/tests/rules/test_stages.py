@@ -14,6 +14,8 @@ VALID_MOVES = [
     ("submitted", "acknowledged", {"policy_number": "P-1", "loss_date": "2026-03-01"}),
     ("acknowledged", "coverage", {"handler_id": "handler-1", "acknowledged_at": NOW}),
     ("coverage", "documents", {"policy_active_on_loss_date": True, "coverage_confirmed": True}),
+    ("coverage", "decision", {"policy_active_on_loss_date": False}),
+    ("coverage", "decision", {"coverage_confirmed": False}),
     ("documents", "investigation", {}),
     ("investigation", "damage", {"liability_finding": "Other driver at fault"}),
     ("investigation", "documents", {}),
@@ -88,9 +90,32 @@ def test_required_documents_must_be_received_and_not_rejected(config, make_claim
     )
 
 
-def test_documents_still_being_checked_count_as_received(config, make_claim, make_document):
-    documents = [make_document("claim_form", "pending"), make_document("drivers_license", "pending")]
-    assert not review_move(make_claim(stage="documents"), propose("investigation"), documents, NOW, config).problems
+def test_documents_still_being_checked_keep_a_claim_in_stage_4(config, make_claim, make_document):
+    documents = [make_document("claim_form"), make_document("drivers_license", "pending")]
+    review = review_move(make_claim(stage="documents"), propose("investigation"), documents, NOW, config)
+    assert review.problems == ("Required document is still being checked: drivers_license",)
+
+
+@pytest.mark.parametrize("facts", [{}, {"policy_active_on_loss_date": True, "coverage_confirmed": True}])
+def test_only_a_claim_with_no_coverage_skips_to_a_decision(config, make_claim, facts):
+    claim = make_claim(stage="coverage", **facts)
+    assert review_move(claim, propose("decision"), [], NOW, config).problems
+
+
+@pytest.mark.parametrize("facts", [{"policy_active_on_loss_date": False}, {"coverage_confirmed": False}])
+def test_a_claim_with_no_coverage_can_only_be_denied(config, make_claim, facts):
+    claim = make_claim(stage="coverage", **facts)
+    with pytest.raises(MoveNotAllowed, match="must confirm"):
+        move_claim(claim, propose("decision", 1.0), [], NOW, config)
+    claim = move_claim(claim, propose("decision"), [], NOW, config, confirmed_by="handler-1")
+
+    for decision, to in [("approved", "final"), ("partially_approved", "appeal_filing")]:
+        decided = claim.evolve(decision=decision, decision_confirmed_by="handler-1")
+        assert review_move(decided, propose(to), [], NOW, config).problems == (
+            "A claim with no coverage can only be denied",
+        )
+    denied = claim.evolve(decision="denied", decision_confirmed_by="handler-1")
+    assert not review_move(denied, propose("appeal_filing"), [], NOW, config).problems
 
 
 @pytest.mark.parametrize(("kind", "verification", "ok"), [

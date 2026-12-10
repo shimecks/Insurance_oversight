@@ -32,7 +32,7 @@ Limits live in config and are placeholders, not regulatory advice. The client mu
 | 1 | Submitted | 3 business days | Claim ID, policy number, loss date |
 | 2 | Acknowledged and assigned | 3 business days | Handler assigned, acknowledgement sent |
 | 3 | Coverage verification | 3 business days | Policy active on loss date, coverage confirmed |
-| 4 | Document collection | 5 business days | Required documents received |
+| 4 | Document collection | 5 business days | Every required document received and verified |
 | 5 | Investigation | 7 business days | Liability finding recorded |
 | 6 | Damage assessment | 10 business days | Estimate or appraisal received |
 | 7 | Evaluation and reserve | 10 business days | Recommended amount recorded |
@@ -45,8 +45,10 @@ Allowed moves:
 
 - Forward one stage at a time.
 - Back to stage 4 from 5, 6 or 7 when more documents are needed.
+- From 3 straight to 8 when the policy was not active or the loss is not covered. The handler confirms the move, and the claim can only be denied.
 - From 8: approved goes to 10. Denied or partially approved goes to 9a.
 - From 9a: an appeal goes to 9b. An expired window goes to 10, and the stage 8 decision becomes final.
+- An appeal that arrives after the window does not go to 9b. The handler drafts a reply and the manager approves it.
 - From 9b: always to 10.
 
 ## Stale engine
@@ -61,6 +63,8 @@ Each claim stores `waiting_on` (handler, claimant or third party) and `clock_sta
 4. The party we are waiting on responds. `waiting_on` then becomes handler.
 
 An email that arrives while the claim is already waiting on the handler does **not** restart the clock. Neither does an automatic receipt. Otherwise a neglected claim would look healthy.
+
+In stage 4, an automatic answer to "what do you still need?" changes `waiting_on` to claimant but does not restart the clock. The claim stays with the handler if the claimant has nothing left to send, or if the handler is already overdue.
 
 | Status | When | Effect |
 |---|---|---|
@@ -86,7 +90,7 @@ Extra rules:
 | Follow-up after no response | Nobody, sends automatically |
 | Anything about coverage, fault, amounts, injuries, complaints or lawyers | Handler |
 | Approval or payment | Handler |
-| Denial, partial approval, any appeal email | Handler, then manager |
+| Denial, partial approval, any appeal email (including a reply to a late appeal) | Handler, then manager |
 | Anything else, or anything the system is unsure about | Handler |
 
 Code decides who approves, not the LLM. An email sends automatically only when all of these are true:
