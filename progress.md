@@ -50,7 +50,7 @@ The job queue and claim lock are interfaces only. Step 6 writes the working vers
 
 ## Step 2. Synthetic data and database
 
-**Status:** built and committed on `worktree-synthetic-data`, not merged into `main`. All 383 tests pass, including the work merged from `main` (December 9, 2026).
+**Status:** built on `worktree-synthetic-data`. All 386 tests pass, including the work merged from `main` (December 10, 2026).
 
 ### What was built
 
@@ -69,6 +69,7 @@ The job queue and claim lock are interfaces only. Step 6 writes the working vers
 - Save a claim or draft change with `append_event(event, claim, draft)`. All of it is saved together, and a repeated `key` changes nothing, so retries are safe.
 - When a handler answers an email, put its ID in the event's `data["answers_email_id"]`. Response times depend on it.
 - New emails have no claim ID. Call `mark_email_processed(email_id, claim_id)` once the claim is matched.
+- Emails that match no claim are in `list_unmatched_emails()`. When a person picks the claim, call `return_to_inbox(email_id, claim_id)`.
 - `data/expected/emails.yaml` holds the right answers for the evaluation. The agent must never read it.
 
 `data/README.md` lists the planted cases and explains how to edit a claim.

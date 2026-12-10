@@ -1,5 +1,6 @@
 """Reads and writes claims. Other code calls this and writes no SQL of its own."""
 
+from collections.abc import Iterable
 from datetime import UTC
 from pathlib import Path
 
@@ -158,7 +159,18 @@ class ClaimStore:
 
     def list_new_emails(self) -> list[Email]:
         """Emails no agent has processed yet, oldest first. Includes those with no claim ID."""
-        query = select(t.emails.c.data).where(t.emails.c.is_new).order_by(t.emails.c.sent_at, t.emails.c.email_id)
+        return self._find_emails(t.emails.c.is_new)
+
+    def get_new_emails(self, email_ids: Iterable[str]) -> list[Email]:
+        """Those of the given emails that are still unprocessed, oldest first."""
+        return self._find_emails(t.emails.c.is_new, t.emails.c.email_id.in_(list(email_ids)))
+
+    def list_unmatched_emails(self) -> list[Email]:
+        """Processed emails that matched no claim, oldest first. A person has to pick the claim."""
+        return self._find_emails(~t.emails.c.is_new, t.emails.c.claim_id.is_(None))
+
+    def _find_emails(self, *conditions) -> list[Email]:
+        query = select(t.emails.c.data).where(*conditions).order_by(t.emails.c.sent_at, t.emails.c.email_id)
         with self._engine.connect() as connection:
             return [Email.model_validate(data) for data in connection.scalars(query)]
 
@@ -183,6 +195,24 @@ class ClaimStore:
             connection.execute(
                 update(t.emails).where(t.emails.c.email_id == email_id).values(_email_row(email, is_new=False))
             )
+
+    def return_to_inbox(self, email_id: str, claim_id: str) -> None:
+        """File an unmatched email under the claim a person picked, and mark it as new for that claim's agent."""
+        with self._engine.begin() as connection:
+            data = connection.scalar(select(t.emails.c.data).where(t.emails.c.email_id == email_id))
+            if data is None:
+                raise KeyError(f"Unknown email: {email_id}")
+            if connection.scalar(select(t.claims.c.claim_id).where(t.claims.c.claim_id == claim_id)) is None:
+                raise KeyError(f"Unknown claim: {claim_id}")
+            email = Email.model_validate(data).evolve(claim_id=claim_id)
+            # The condition is part of the update, so two people can't file the same email twice.
+            changed = connection.execute(
+                update(t.emails)
+                .where(t.emails.c.email_id == email_id, t.emails.c.claim_id.is_(None))
+                .values(_email_row(email, is_new=True))
+            )
+            if changed.rowcount == 0:
+                raise ValueError(f"{email_id} already has a claim")
 
     def list_response_times(self, team_id: str) -> list[ResponseTime]:
         """Pair each incoming email with the first answer from a person on the team.

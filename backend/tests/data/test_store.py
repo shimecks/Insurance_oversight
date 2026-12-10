@@ -157,6 +157,33 @@ def test_new_emails_wait_until_processed(store):
     assert [e.email_id for e in store.list_new_emails()] == ["E3", "E4"]
 
 
+def test_only_the_requested_new_emails_are_returned(store):
+    store.replace_all(dataset(emails=[email("old")], new_emails=[email("E2", NOW + HOUR), email("E1"), email("E3")]))
+    assert [e.email_id for e in store.get_new_emails(["E2", "E1", "old", "unknown"])] == ["E1", "E2"]
+    assert store.get_new_emails([]) == []
+
+
+def test_a_person_files_an_unmatched_email(store):
+    unmatched = [email("E2", NOW + HOUR, claim_id=None), email("E1", claim_id=None)]
+    store.replace_all(dataset(emails=[email("matched"), *unmatched], new_emails=[email("new", claim_id=None)]))
+    assert [e.email_id for e in store.list_unmatched_emails()] == ["E1", "E2"]
+
+    store.return_to_inbox("E1", CLAIM)
+    assert [e.email_id for e in store.list_unmatched_emails()] == ["E2"]
+    assert [e.claim_id for e in store.get_new_emails(["E1"])] == [CLAIM]
+
+
+def test_an_email_is_filed_only_once_and_under_a_real_claim(store):
+    store.replace_all(dataset(emails=[email("E1", claim_id=None)]))
+    with pytest.raises(KeyError, match="Unknown email"):
+        store.return_to_inbox("E9", CLAIM)
+    with pytest.raises(KeyError, match="Unknown claim"):
+        store.return_to_inbox("E1", "CLM-2026-99999")
+    store.return_to_inbox("E1", CLAIM)
+    with pytest.raises(ValueError, match="already has a claim"):
+        store.return_to_inbox("E1", CLAIM)
+
+
 def test_response_times_pair_each_email_with_the_first_human_answer(store):
     def answer(key, email_id, hours, actor="ana"):
         return event(key, NOW + hours * HOUR, actor=actor, kind="email_sent", data={"answers_email_id": email_id})
