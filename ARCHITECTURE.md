@@ -2,7 +2,7 @@
 
 Helps a claims manager see whether five auto-claims handlers are on top of every claim. The system reads claim emails, tracks each claim through 10 stages, flags claims that have gone quiet, sends routine receipts and follow-ups, and drafts sensitive emails for approval.
 
-Status: plan, nothing built yet. Local demo first, then a pilot for a real team. All data is synthetic.
+Status: policy documents and search are built. Nothing else is. Local demo first, then a pilot for a real team. All data is synthetic.
 
 ## Decisions
 
@@ -20,6 +20,8 @@ Status: plan, nothing built yet. Local demo first, then a pilot for a real team.
 | Partial approvals | Can be appealed, so they follow the denial path |
 | Documents | All PDFs in real life. The client's existing system extracts them, so the demo uses JSON in place of its output. |
 | LLM | Claude, with the model set in config |
+| Policy search | Policy documents are chunked and embedded with OpenAI `text-embedding-3-small` |
+| Tracing | Langfuse Cloud, synthetic data only |
 
 ## Stages
 
@@ -80,7 +82,7 @@ Extra rules:
 | Email | Who approves |
 |---|---|
 | Receipt for an email or document | Nobody, sends automatically |
-| Reminder for a missing document | Nobody, sends automatically |
+| Reminder for a missing document, or an answer to "what do you still need?" | Nobody, sends automatically |
 | Follow-up after no response | Nobody, sends automatically |
 | Anything about coverage, fault, amounts, injuries, complaints or lawyers | Handler |
 | Approval or payment | Handler |
@@ -185,6 +187,29 @@ Add a router with specialist subgraphs if injury or property claims join, or if 
 
 The LangGraph `thread_id` is `claim_id:run_id`, one thread per claim per dispatcher run. With a single permanent thread per claim, a new email could collide with a draft still awaiting approval. Continuity comes from the claim record, timeline and brief, which load at the start of every run.
 
+## Policy knowledge
+
+Policy documents tell the agent what a claim needs and how claimants should send it. They live in `backend/claims/knowledge/`.
+
+To answer "what do you still need?":
+
+1. Code lists the documents required for the claim's circumstances, such as a collision or a financed vehicle.
+2. Code compares that list with the documents received **and verified**.
+3. The reply asks for missing and rejected documents. Documents still being checked are mentioned as received, so nobody is asked to send one twice.
+4. Search adds the policy passages that explain how to get or send them. LLM 3 writes the email from these facts only.
+
+Search never decides what is missing. Answers to other questions use the same search but follow the normal email approval rules, so they go to the handler.
+
+This needs two additions from other steps: the claim record stores its circumstances (step 1), and each document has a `verification` of verified, pending or rejected (step 2). Who sets `verification` is still to be confirmed.
+
+## Tracing
+
+Every claim agent run sends one trace to Langfuse Cloud, with the claim ID as the Langfuse session. A trace shows each LLM step, the policy passages found, tokens, cost, time and errors. If Langfuse is down, the claim still gets processed.
+
+Each claim's dashboard page has an **Agent activity** panel with its runs, steps, passages used, cost and failures, and a link to the full trace. The API reads this from Langfuse, so its keys never reach the browser.
+
+Langfuse holds debugging data, not the audit trail, which stays in the timeline. Traces contain email text, so a pilot with real claims needs masking plus client approval, or self-hosted Langfuse.
+
 ## Synthetic data
 
 - 5 handlers with different habits, such as prompt, overloaded, and slow on appeals
@@ -198,6 +223,7 @@ The LangGraph `thread_id` is `claim_id:run_id`, one thread per claim per dispatc
   "type": "repair_estimate",
   "source_file": "estimate_00041.pdf",
   "received_at": "2026-11-18T14:05:00Z",
+  "verification": "verified",
   "fields": { "total": { "value": 4820.50, "confidence": 0.97 } },
   "text": "..."
 }
@@ -207,7 +233,7 @@ Each test email carries the expected claim, stage and next actor, so accuracy ca
 
 ## Dashboard
 
-- **Pipeline:** a column per stage, with claims colored by status. Click one for its timeline, brief, documents and the reason it was flagged.
+- **Pipeline:** a column per stage, with claims colored by status. Click one for its timeline, brief, documents, agent activity and the reason it was flagged.
 - **Handlers:** open claims, stale count and average response time.
 - **Approvals:** sensitive drafts awaiting the handler or manager, with edit, approve and reject.
 - **Sent automatically:** every email the agents sent alone, so the manager can spot-check them.
@@ -237,10 +263,12 @@ Before real data is used, the pilot also needs a privacy and retention review, e
 | 1. Claim rules | Stages, allowed moves, stale engine, email approval rules, simulated clock, job queue and claim lock interfaces | Tests pass for every limit, holidays, the 2-day manager alert, both appeal windows and every email approval rule |
 | 2. Synthetic data | Database, 5 handlers, about 40 claims, emails, JSON documents, expected answers | One command loads a repeatable dataset that includes every planted case |
 | 3. Dashboard | Pipeline, handler view, simulator clock | Manager can advance time and see claims go stale and escalate |
-| 4. Claim agent | The three LLM steps and claim memory, one claim at a time | An injected email updates the right claim and produces a draft |
+| 4. Claim agent | The three LLM steps, claim memory, policy search, Langfuse tracing and the Agent activity panel, one claim at a time | An injected email updates the right claim and produces a draft, "what do you still need?" lists only unverified documents, and the run appears on the claim's page |
 | 5. Sending and approvals | Automatic routine emails, pause and resume, handler and manager queues, simulated send | Receipts send alone, a sensitive draft survives a restart, and a denial can't send without both approvals |
 | 6. Swarm | Dispatcher, retries, concurrency cap, swarm view | 25 claims run in parallel, a paused claim doesn't block others, no claim is updated twice, and a 5,000-claim load test passes with the stand-in agent |
 | 7. Evaluation and pilot plan | Accuracy, cost and speed at 1, 5 and 25 agents; Outlook, Postgres, sign-in and compliance scope | Results are reported against the expected answers, and the pilot scope is ready for the client |
+
+Policy knowledge is a separate piece that step 4 uses. It needs an OpenAI key to embed the documents.
 
 Steps 1 to 3 need no LLM or API key. Step 6 starts with a stand-in agent that makes no LLM calls, so parallel behavior is tested before it costs anything.
 
@@ -250,3 +278,4 @@ Steps 1 to 3 need no LLM or API key. Step 6 starts with a stand-in agent that ma
 2. The manager's 2 days are business days, counted from when the handler's task is due.
 3. In stage 9, the manager gets no alerts until the 60-day resolution deadline is missed, even if a task sits for 2 days.
 4. Every email in stages 8, 9 and 10 needs approval, including receipts.
+5. The NAIC model regulation expects a decision, or a written reason for delay, within 21 days of a completed proof of loss, then an update every 45 days. The synthetic policies promise this, but the stale engine has no such clock. It should be added in step 1.

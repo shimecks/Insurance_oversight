@@ -1,0 +1,25 @@
+# Claimant questions and the policy section that should answer them, worded unlike the policies.
+- {question: "What has to be on the form I sign to get this started?", section: Claim form}
+- {question: "The cops haven't finished writing up the crash yet, what do I give you?", section: Police report}
+- {question: "How many pictures of my car do you want?", section: Photos of the damage}
+- {question: "The body shop just gave me one total price. Is that OK?", section: Repair estimate}
+- {question: "The bank has the pink slip for my car, what do I do?", section: Vehicle title}
+- {question: "I only have one key fob, I lost the spare", section: Vehicle keys}
+- {question: "My hospital sent a statement with just a balance due. Can you use it?", section: Itemized medical bills}
+- {question: "I work for myself, how do I prove the pay I missed?", section: Employer wage verification}
+- {question: "Does the stolen car statement have to be notarized?", section: Vehicle theft affidavit}
+- {question: "Can I just take a picture of the papers with my phone?", section: File format and quality}
+- {question: "Should I wait until I have all the paperwork before sending anything?", section: Sending documents at different times}
+- {question: "Why did you turn down the paper I sent?", section: If a document is not accepted}
+- {question: "Is it safe to email my social security number?", section: Protecting your personal information}
+- {question: "How many days until you tell me yes or no?", section: How long a decision takes}
+- {question: "Who do I contact about my case?", section: Who is handling your claim}
+- {question: "Do I have to use your mechanic?", section: Choosing a repair shop}
+- {question: "The shop found more problems once they took the bumper off", section: Extra damage found during repairs}
+- {question: "How did you decide what my car was worth?", section: How the vehicle's value is worked out}
+- {question: "They found my stolen car, now what?", section: If the vehicle is recovered}
+- {question: "Will you pay for a loaner while mine is in the shop?", section: Rental cars}
+- {question: "The tow yard is charging me every day", section: Storage}
+- {question: "I hired an attorney", section: If a lawyer represents you}
+- {question: "I think your decision is wrong, how do I fight it?", section: How to appeal}
+- {question: "How much comes out of my own pocket?", section: Deductibles}

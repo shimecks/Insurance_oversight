@@ -1,0 +1,35 @@
+# Which documents a claim needs. `needed_for` lists circumstances; any match makes the
+# document required, and `always` applies to every claim. `not_for` removes it again.
+# `only_with` must also be present. `name` must match a heading in policies/required-documents.md.
+
+circumstances:
+  - collision
+  - hit_and_run
+  - theft
+  - vandalism
+  - weather
+  - total_loss
+  - financed        # loan or lease, so a lender may hold the title
+  - other_driver    # another driver was involved and is identified
+  - injury
+  - lost_income
+  - towing_or_storage
+
+documents:
+  claim_form: {name: Claim form, needed_for: [always]}
+  drivers_license: {name: Driver's license, needed_for: [always]}
+  damage_photos: {name: Photos of the damage, needed_for: [collision, hit_and_run, vandalism, weather]}
+  police_report: {name: Police report, needed_for: [collision, hit_and_run, theft, vandalism]}
+  repair_estimate: {name: Repair estimate, needed_for: [collision, hit_and_run, vandalism, weather], not_for: [total_loss]}
+  other_driver_details: {name: Other driver's details, needed_for: [other_driver]}
+  theft_affidavit: {name: Vehicle theft affidavit, needed_for: [theft]}
+  vehicle_title: {name: Vehicle title, needed_for: [theft, total_loss], not_for: [financed]}
+  vehicle_keys: {name: Vehicle keys, needed_for: [theft, total_loss]}
+  loan_details: {name: Loan or lease details, needed_for: [theft, total_loss], only_with: financed}
+  odometer_statement: {name: Odometer disclosure statement, needed_for: [total_loss]}
+  power_of_attorney: {name: Power of attorney form, needed_for: [theft, total_loss], only_with: financed}
+  injury_application: {name: Injury benefits application, needed_for: [injury]}
+  medical_authorization: {name: Medical records authorization, needed_for: [injury]}
+  medical_bills: {name: Itemized medical bills, needed_for: [injury]}
+  wage_verification: {name: Employer wage verification, needed_for: [lost_income]}
+  towing_receipts: {name: Towing and storage receipts, needed_for: [towing_or_storage]}

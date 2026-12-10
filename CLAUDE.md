@@ -19,5 +19,15 @@ Read `ARCHITECTURE.md` before starting. It holds the business rules, the design 
 | 5. Sending and approvals | `backend/claims/approvals/` |
 | 6. Swarm | `backend/claims/swarm/` |
 | 7. Evaluation | `backend/claims/evaluation/` |
+| Policy knowledge | `backend/claims/knowledge/` |
 
 Tests go in `backend/tests/<folder name>/`.
+
+`backend/pyproject.toml` is shared. Add only the dependencies your step needs.
+
+Windows Smart App Control blocks `uv`'s Python on this computer. Create the environment from `backend/` with the python.org version, then run `.venv\Scripts\python -m pytest`:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe" -m venv .venv
+.venv\Scripts\python -m pip install -e . pytest
+```

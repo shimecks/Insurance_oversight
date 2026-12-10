@@ -1,0 +1,25 @@
+[project]
+name = "claims"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "langchain-core",
+    "langchain-openai",
+    "langchain-text-splitters",
+    "numpy",
+    "python-dotenv",
+    "pyyaml",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["claims"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
