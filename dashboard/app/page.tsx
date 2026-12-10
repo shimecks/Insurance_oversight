@@ -2,8 +2,10 @@ import Form from "next/form";
 import Link from "next/link";
 
 import { AutoSubmitSelect } from "@/components/auto-submit-select";
+import styles from "@/components/board.module.css";
 import { ClaimTile } from "@/components/claim-tile";
-import { getHandlers, getPipeline } from "@/lib/api";
+import { StatusIcon } from "@/components/icons";
+import { getPipeline, getTeam } from "@/lib/api";
 import { isPastLimit, plural, STATUS_LABEL, STATUSES, urgency } from "@/lib/format";
 import { currentHandlerId } from "@/lib/role";
 import type { ClaimCard } from "@/lib/types";
@@ -26,7 +28,7 @@ function heading(claims: ClaimCard[]) {
 
 export default async function PipelinePage({ searchParams }: PageProps<"/">) {
   const params = await searchParams;
-  const [pipeline, handlers, ownId] = await Promise.all([getPipeline(), getHandlers(), currentHandlerId()]);
+  const [pipeline, { handlers }, ownId] = await Promise.all([getPipeline(), getTeam(), currentHandlerId()]);
   const handler = ownId ?? one(params.handler);
   const status = one(params.status);
 
@@ -38,26 +40,24 @@ export default async function PipelinePage({ searchParams }: PageProps<"/">) {
   return (
     <>
       <div className="page-head">
-        <h1>
-          {heading(inView)}
-        </h1>
-        <nav className="filters" aria-label="Filter by status">
+        <h1>{heading(inView)}</h1>
+        <nav className={styles.filters} aria-label="Filter by status">
           <Link href={href(ownId ? "" : handler, "")} aria-current={!status ? "true" : undefined}>
-            All {inView.length}
+            All <b>{inView.length}</b>
           </Link>
           {STATUSES.map((key) => (
             <Link
               key={key}
               href={href(ownId ? "" : handler, key)}
-              className={key}
               aria-current={status === key ? "true" : undefined}
             >
-              {STATUS_LABEL[key]} {inView.filter((claim) => claim.status === key).length}
+              <StatusIcon status={key} /> {STATUS_LABEL[key]}{" "}
+              <b>{inView.filter((claim) => claim.status === key).length}</b>
             </Link>
           ))}
         </nav>
         {!ownId && (
-          <Form action="/" className="handler-filter">
+          <Form action="/" className={styles.handlerFilter}>
             <label htmlFor="handler">Handler</label>
             <AutoSubmitSelect id="handler" name="handler" key={handler} defaultValue={handler}>
               <option value="">Everyone</option>
@@ -70,8 +70,8 @@ export default async function PipelinePage({ searchParams }: PageProps<"/">) {
         )}
       </div>
 
-      <div className="board-scroll" tabIndex={0} role="region" aria-label="Claims by stage">
-        <div className="board" style={{ "--stages": pipeline.stages.length } as React.CSSProperties}>
+      <div className={styles.scroll} tabIndex={0} role="region" aria-label="Claims by stage">
+        <div className={styles.board} style={{ "--stages": pipeline.stages.length } as React.CSSProperties}>
           {pipeline.stages.map((stage, index) => {
             const claims = shown.filter((claim) => claim.stage.key === stage.key).sort(byUrgency);
             const above = claims.filter((claim) => isPastLimit(claim.status));
@@ -79,23 +79,24 @@ export default async function PipelinePage({ searchParams }: PageProps<"/">) {
             return (
               <section
                 key={stage.key}
-                className="stage"
+                className={styles.stage}
                 style={{ gridColumn: index + 1 }}
                 aria-labelledby={`stage-${stage.key}`}
               >
                 <h2 id={`stage-${stage.key}`}>
-                  <span className="stage-number">{stage.number}</span> {stage.label}
+                  <span>{stage.number}. {stage.label}</span>
+                  <span className="count">{plural(claims.length, "claim")}</span>
                 </h2>
-                <div className="above">
+                <div className={styles.above}>
                   {above.map((card) => <ClaimTile key={card.claim_id} card={card} showHandler={!handler} />)}
                 </div>
-                <div className="below">
+                <div className={styles.below}>
                   {below.map((card) => <ClaimTile key={card.claim_id} card={card} showHandler={!handler} />)}
                 </div>
               </section>
             );
           })}
-          <p className="limit-line"><span>Past a limit or deadline above this line</span></p>
+          <p className={styles.line}><span>Past a limit or deadline above this line</span></p>
         </div>
       </div>
     </>

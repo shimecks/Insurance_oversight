@@ -1,0 +1,26 @@
+/* Dashed edge and hatched header: this letter doesn't exist for the claimant yet. */
+.draft { border: 1.5px dashed var(--due-soon-mark); border-radius: var(--radius); background: var(--surface); }
+.state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--s3);
+  padding: 0.625rem var(--s4);
+  color: var(--due-soon-ink);
+  background: repeating-linear-gradient(135deg, #f7e2ac 0 6px, var(--due-soon) 6px 12px);
+}
+.state h2 { font-size: var(--text-md); }
+.state p { font-weight: 500; }
+.why { padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); }
+.why li { color: var(--ink-2); }
+.sentBack { margin-top: var(--s2); padding: var(--s2) var(--s3); background: var(--sunken); border-radius: 3px; }
+.paper { display: grid; gap: var(--s2); padding: var(--s4); }
+.paper > :global(.letter) { margin-top: var(--s2); }
+.subject { font-family: var(--letter); font-size: 1.0625rem; font-weight: 600; line-height: 1.35; }
+.editor { field-sizing: content; min-height: 14rem; }
+.actions { position: sticky; bottom: var(--sticky-bottom, 0); background: var(--surface); border-radius: 0 0 var(--radius) var(--radius); display: grid; gap: var(--s3); padding: var(--s3) var(--s4) var(--s4); border-top: 1px solid var(--line); }
+.warning { display: flex; gap: var(--s2); align-items: center; color: var(--due-soon-ink); font-weight: 500; }
+.decide { display: flex; flex-direction: row-reverse; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s3) var(--s5); }
+.options { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); }
+.options label { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); color: var(--ink-2); font-size: var(--text-sm); }
+.options select { width: auto; padding-block: 0.25rem; }

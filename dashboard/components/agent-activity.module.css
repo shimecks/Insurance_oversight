@@ -1,0 +1,8 @@
+.runs > li { border-top: 1px solid var(--line); }
+.runs > li:first-child { margin-top: var(--s2); }
+.runs summary { padding: var(--s2) 0; }
+.runs details[open] { padding-bottom: var(--s3); }
+.runs h3 { margin: var(--s3) 0 var(--s1); }
+.step { display: flex; justify-content: space-between; gap: var(--s4); padding: 0.1875rem 0; }
+.step > :last-child { white-space: nowrap; }
+.runs details > a { display: inline-block; margin-top: var(--s3); }

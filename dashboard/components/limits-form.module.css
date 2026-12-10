@@ -1,0 +1,9 @@
+.layout { display: grid; grid-template-columns: minmax(0, 34rem) minmax(0, 34rem); gap: var(--s6); align-items: start; }
+.row { display: grid; grid-template-columns: 1fr 4.5rem 6rem; align-items: center; gap: var(--s3); padding: 0.4375rem var(--s4); }
+.row + .row { border-top: 1px solid var(--line); }
+.row:last-child { border-top: 1px solid var(--line-strong); }
+.row input { text-align: right; }
+.side { display: grid; gap: var(--s3); justify-items: start; position: sticky; top: calc(var(--topbar) + var(--s5)); }
+.side > p { color: var(--ink-2); max-width: 52ch; }
+.result { display: grid; gap: var(--s2); }
+@media (max-width: 60rem) { .layout { grid-template-columns: minmax(0, 1fr); } .side { position: static; } }

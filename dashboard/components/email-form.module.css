@@ -1,0 +1,2 @@
+.form { display: grid; gap: var(--s3); }
+.form > button { justify-self: start; }

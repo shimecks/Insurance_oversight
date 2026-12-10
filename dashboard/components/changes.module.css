@@ -1,0 +1,7 @@
+.changes li { display: grid; grid-template-columns: 6.25rem 9rem 1fr; gap: var(--s3); align-items: baseline; padding: var(--s2) 0; }
+.changes li + li { border-top: 1px solid var(--line); }
+.changes li > :first-child { justify-self: start; }
+@media (max-width: 48rem) {
+  .changes li { grid-template-columns: auto 1fr; }
+  .changes li > :last-child { grid-column: 1 / -1; }
+}

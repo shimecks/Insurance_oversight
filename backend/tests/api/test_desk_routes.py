@@ -91,6 +91,17 @@ def test_an_appeal_needs_both_approvals(api, llm):
     assert decide(api, draft, "margaret").json()["status"] == "sent"
 
 
+def test_a_failed_message_is_retried_without_a_second_copy(api, llm):
+    llm.failures = 3  # the step's three attempts
+    found = write(api, "CLM-2026-00013", "Any news?")
+    assert (found["agent"], found["agent_error"]) == ("failed", "TimeoutError")
+    assert api.post("/mailbox/CLM-2026-00013/retry").status_code == 202
+    while (found := api.get("/mailbox/CLM-2026-00013").json())["agent"] == "working":
+        sleep(0.02)
+    assert found["agent"] == "idle"
+    assert [m["processed"] for m in found["messages"] if m["body"] == "Any news?"] == [True]
+
+
 def test_a_message_always_reaches_its_own_claim(api):
     found = write(api, "CLM-2026-00013", "It's like CLM-2026-00014", subject="Hello")
     assert found["messages"][-1]["subject"].startswith("[CLM-2026-00013]") or found["pending"]

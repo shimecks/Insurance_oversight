@@ -374,6 +374,14 @@ def send_as_claimant(
     return conversation(store, claim_id, swarm.claim_work(claim_id))
 
 
+@app.post("/mailbox/{claim_id}/retry", status_code=202)
+def retry_claim(claim_id: str, store: Store, swarm: CurrentSwarm) -> Conversation:
+    """Wake the agent again after it failed. The emails it didn't finish are still in the inbox."""
+    _open_claim(store, claim_id)
+    swarm.wake_claim(claim_id)
+    return read_conversation(claim_id, store, swarm)
+
+
 # Swarm
 
 

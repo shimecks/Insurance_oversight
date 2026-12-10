@@ -1,0 +1,39 @@
+.claim { max-width: 88rem; }
+.verdict {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--s4) var(--s6);
+  align-items: center;
+  margin: var(--s5) 0 var(--s6);
+  padding: var(--s4) 1.25rem;
+  border-radius: var(--radius);
+  background: var(--fill, var(--surface));
+  color: var(--on-fill, var(--ink));
+}
+.verdict h2 { display: flex; align-items: center; gap: var(--s2); font-size: var(--text-lg); letter-spacing: -0.01em; margin-bottom: var(--s1); }
+.verdict p { max-width: 64ch; }
+.clock { font-size: var(--text-sm); }
+.clock ul { margin-top: var(--s2); }
+.columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--s6); }
+.columns h2 { margin-bottom: var(--s2); }
+.side { display: grid; gap: var(--s6); align-content: start; }
+
+.timeline li { position: relative; display: grid; grid-template-columns: 1.75rem 1fr auto; gap: var(--s3); padding-bottom: var(--s4); }
+.timeline li:not(:last-child)::before { content: ""; position: absolute; left: 0.8125rem; top: 1.75rem; bottom: 0; width: 1px; background: var(--line-strong); }
+.timeline p { max-width: 64ch; overflow-wrap: anywhere; }
+.timeline time { white-space: nowrap; padding-top: 0.25rem; }
+.timeline li > div { padding-top: 0.1875rem; }
+.icon { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--sunken); color: var(--ink-2); }
+.alert .icon { background: var(--escalated); color: #fff; }
+.alert p:first-child { font-weight: 600; }
+
+.facts > div { display: grid; grid-template-columns: 7.5rem 1fr; gap: var(--s3); padding: 0.3125rem 0; border-top: 1px solid var(--line); }
+.facts dt { color: var(--ink-2); }
+.items li { padding: 0.5rem 0; border-top: 1px solid var(--line); }
+.documents li { display: flex; justify-content: space-between; gap: var(--s4); padding: 0.375rem 0; border-top: 1px solid var(--line); }
+.documents li > :last-child { display: flex; align-items: center; gap: 0.3125rem; height: 1.3em; font-weight: 600; white-space: nowrap; }
+.documents .missing, .documents .rejected { color: var(--escalated); }
+.documents .pending { color: var(--due-soon-ink); }
+.documents li > .verified { color: var(--ink-2); font-weight: 500; }
+@media (max-width: 60rem) { .verdict, .columns { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 30rem) { .timeline li { grid-template-columns: 1.75rem 1fr; gap: 0 var(--s3); } .timeline time { grid-column: 2; padding: 0; } }

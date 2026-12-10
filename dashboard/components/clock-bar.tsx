@@ -3,32 +3,40 @@
 import { useActionState } from "react";
 
 import { moveClock, type UpdateState } from "@/app/actions";
-import { formatLongDay } from "@/lib/format";
+import { formatLongDay, plural } from "@/lib/format";
 
 import { Changes } from "./changes";
+import { Icon } from "./icons";
+import { ResetButton } from "./reset-button";
+import styles from "./shell.module.css";
 
 const START: UpdateState = { result: null, error: null };
 
 /** `handlerId` limits the summary to one handler's claims. */
 export function ClockBar({ now, handlerId }: { now: string; handlerId: string | null }) {
   const [state, action, pending] = useActionState(moveClock, START);
-  const changes = state.result?.changes.filter((change) => !handlerId || change.handler_id === handlerId);
+  const result = state.result?.now === now ? state.result : null; // a reset makes the last result out of date
+  const changes = result?.changes.filter((change) => !handlerId || change.handler_id === handlerId);
+  const followUps = result?.follow_ups_sent
+    ? `${plural(result.follow_ups_sent, "follow-up")} sent${handlerId ? " across the team" : ""}`
+    : undefined;
 
   return (
-    <section className="clock" aria-label="Simulated clock">
-      <form action={action} className="clock-controls">
-        <p className="clock-date">
-          <span className="visually-hidden">Simulated date: </span>
-          <time dateTime={now}>{formatLongDay(now)}</time>
-        </p>
-        <button name="step" value="1" disabled={pending}>Advance 1 day</button>
-        <button name="step" value="7" disabled={pending}>Advance 1 week</button>
-        <button name="step" value="reset" className="quiet" disabled={pending}>Reset demo</button>
+    <section className={styles.clock} aria-label="Simulated clock">
+      <p className={styles.date} title="The demo runs on a simulated date">
+        <Icon name="clock" />
+        <span className="visually-hidden">Simulated date: </span>
+        <time dateTime={now}>{formatLongDay(now)}</time>
+      </p>
+      <form action={action} className={styles.steps}>
+        <button name="step" value="1" className="button" disabled={pending}>Advance 1 day</button>
+        <button name="step" value="7" className="button" aria-label="Advance 1 week" disabled={pending}>1 week</button>
       </form>
-      <div role="status" className="clock-result">
+      <ResetButton />
+      <div role="status" className={styles.result}>
         {pending && <p>Updating claims…</p>}
         {!pending && state.error && <p className="error">{state.error}</p>}
-        {!pending && changes && <Changes key={state.result?.now} changes={changes} />}
+        {!pending && changes && <Changes key={now} changes={changes} also={followUps} />}
       </div>
     </section>
   );

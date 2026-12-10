@@ -1,0 +1,9 @@
+.layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--s6); align-items: start; }
+.email + .email { border-top: 1px solid var(--line); }
+.email summary { display: grid; grid-template-columns: 1fr auto; gap: 0 var(--s4); padding: 0.625rem var(--s4); list-style: none; }
+.email summary:hover { background: var(--page); }
+.email summary strong { font-weight: 600; }
+.email details[open] { background: var(--page); }
+.email :global(.letter) { padding: var(--s1) var(--s4) var(--s4); }
+.add { display: grid; gap: var(--s3); }
+@media (max-width: 60rem) { .layout { grid-template-columns: minmax(0, 1fr); } }

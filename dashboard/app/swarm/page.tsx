@@ -1,0 +1,107 @@
+import Link from "next/link";
+
+import { LiveRefresh } from "@/components/live-refresh";
+import { ResetButton } from "@/components/reset-button";
+import { SwarmLanes } from "@/components/swarm-lanes";
+import { SwarmStart } from "@/components/swarm-start";
+import styles from "@/components/swarm.module.css";
+import { getPipeline, getSwarm } from "@/lib/api";
+import { agentErrorText, formatCost, formatNumber, formatSeconds, plural } from "@/lib/format";
+import type { RunSummary } from "@/lib/types";
+
+export const metadata = { title: "Swarm | Claims oversight" };
+
+export default async function SwarmPage() {
+  const [{ model, waiting_emails: waiting, current, history }, { claims }] = await Promise.all([
+    getSwarm(),
+    getPipeline(),
+  ]);
+  const names = Object.fromEntries(claims.map((claim) => [claim.claim_id, claim.policyholder_name]));
+  const title = current.running
+    ? "Agents are working through the inbox"
+    : waiting
+      ? `${plural(waiting, "email")} waiting for the agents`
+      : "The inbox is empty";
+
+  return (
+    <div className={styles.page}>
+      {current.running && <LiveRefresh />}
+      <div className="page-head">
+        <div>
+          <h1>{title}</h1>
+          <p className="note">One agent works on each claim. Model: {model}</p>
+        </div>
+      </div>
+
+      <SwarmStart running={current.running} waiting={waiting} last={current.max_concurrency} />
+      {!current.running && waiting === 0 && (
+        <p className={styles.reset}>
+          <span>Reset the demo to run the same emails again with a different number of agents.</span>
+          <ResetButton />
+        </p>
+      )}
+
+      {current.error && (
+        <p role="alert" className="error">The run stopped early. {agentErrorText(current.error)}</p>
+      )}
+      {current.started_at ? (
+        <SwarmLanes key={current.started_at} run={current} names={names} />
+      ) : (
+        <div className="empty sheet">
+          <h2>No run yet</h2>
+          <p>Start the agents to see them work side by side, with the time and cost of each claim.</p>
+        </div>
+      )}
+      {current.unmatched_emails > 0 && (
+        <p>
+          {plural(current.unmatched_emails, "email")} matched no claim.{" "}
+          <Link href="/approvals">Pick the claim in Approvals</Link>
+        </p>
+      )}
+
+      {history.length > 0 && <History runs={history} />}
+    </div>
+  );
+}
+
+function History({ runs }: { runs: RunSummary[] }) {
+  const longest = Math.max(...runs.map((run) => run.seconds));
+  const sorted = runs.toSorted((a, b) => a.max_concurrency - b.max_concurrency);
+  return (
+    <section aria-labelledby="history" className={styles.history}>
+      <h2 id="history">Finished runs by number of agents</h2>
+      <div className="sheet scroll-x" tabIndex={0} role="region" aria-labelledby="history">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Agents at once</th>
+              <th scope="col" className={styles.timeColumn}>Time</th>
+              <th scope="col">Claims</th>
+              <th scope="col">Tokens</th>
+              <th scope="col">Cost</th>
+              <th scope="col">Failed</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((run) => (
+              <tr key={run.started_at}>
+                <th scope="row">{run.max_concurrency}</th>
+                <td className={styles.timeColumn}>
+                  <span className={styles.time}>
+                    <span style={{ width: `${(run.seconds / longest) * 70}%` }} aria-hidden="true" />
+                    {formatSeconds(run.seconds)}
+                  </span>
+                </td>
+                <td>{run.claims}</td>
+                <td>{formatNumber(run.tokens)}</td>
+                <td>{formatCost(run.cost_usd)}</td>
+                <td className={run.failed ? "error" : undefined}>{run.failed}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="note">Runs are kept until the claims API restarts. They only compare fairly when the inbox was the same.</p>
+    </section>
+  );
+}

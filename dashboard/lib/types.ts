@@ -1,4 +1,4 @@
-// Mirrors backend/claims/api/schemas.py.
+// Mirrors backend/claims/api/schemas.py, unless a section says otherwise.
 
 export type ClaimStatus = "on_track" | "due_soon" | "stale" | "escalated";
 export type WaitingOn = "handler" | "claimant" | "third_party";
@@ -46,6 +46,16 @@ export type TimelineEntry = {
   summary: string;
 };
 
+/** Something nobody has settled yet. */
+export type OpenItem = {
+  item_id: string;
+  kind: "promise" | "question";
+  owed_by: WaitingOn;
+  text: string;
+  source_id: string; // the email ID or timeline key it comes from
+  opened_at: string;
+};
+
 export type ClaimDetail = {
   card: ClaimCard;
   closed_at: string | null;
@@ -56,6 +66,7 @@ export type ClaimDetail = {
   circumstances: string[];
   contacts: { name: string; email: string; party: WaitingOn; verified: boolean }[];
   brief: string | null;
+  open_items: OpenItem[];
   documents: DocumentLine[];
   timeline: TimelineEntry[];
 };
@@ -111,4 +122,179 @@ export type Limits = {
 };
 
 export type SimulatorState = { now: string; limits: Limits };
-export type SimulatorUpdate = SimulatorState & { changes: Change[] };
+export type SimulatorUpdate = SimulatorState & { changes: Change[]; follow_ups_sent: number };
+
+// People
+
+export type Person = { user_id: string; name: string };
+export type TeamInfo = { name: string; auto_send_enabled: boolean; manager: Person; handlers: Person[] };
+
+// Approvals. Mirrors backend/claims/approvals/queues.py and backend/claims/models/records.py.
+
+export type DraftStatus = "awaiting_handler" | "awaiting_manager" | "approved" | "sent" | "rejected" | "outdated";
+
+export type EmailDraft = {
+  draft_id: string;
+  claim_id: string;
+  type: string;
+  to_address: string;
+  subject: string;
+  body: string;
+  route: "send" | "handler" | "handler_then_manager" | "do_not_send";
+  route_reasons: string[];
+  status: DraftStatus;
+  created_at: string;
+  handler_approved_by: string | null;
+  manager_approved_by: string | null;
+};
+
+export type Email = {
+  email_id: string;
+  claim_id: string | null;
+  direction: "inbound" | "outbound";
+  from_address: string;
+  to_address: string;
+  subject: string;
+  body: string;
+  sent_at: string;
+};
+
+export type DraftToApprove = {
+  draft: EmailDraft;
+  policyholder_name: string;
+  handler_name: string | null;
+  answers: Email[]; // oldest first
+  notes: string[]; // why the manager sent it back, oldest first
+};
+
+export type MoveToConfirm = {
+  proposal_key: string;
+  claim_id: string;
+  policyholder_name: string;
+  from_stage: string;
+  to_stage: string;
+  evidence: string;
+  confidence: number;
+  proposed_at: string;
+};
+
+export type ClaimDocument = {
+  document_id: string;
+  claim_id: string;
+  type: string;
+  source_file: string;
+  received_at: string;
+  verification: "verified" | "pending" | "rejected";
+  verification_reason: string | null;
+  fields: Record<string, { value: unknown; confidence: number }>;
+  text: string;
+};
+
+export type DocumentToCheck = { policyholder_name: string; document: ClaimDocument };
+export type Queue = { drafts: DraftToApprove[]; moves: MoveToConfirm[]; documents: DocumentToCheck[] };
+
+export type DraftDecision = {
+  user_id: string;
+  approved: boolean;
+  note?: string;
+  subject?: string;
+  body?: string;
+  waiting_on?: WaitingOn;
+};
+
+export type SentEmail = {
+  email_id: string;
+  claim_id: string;
+  policyholder_name: string;
+  handler_name: string | null;
+  email_type: string;
+  to_address: string;
+  subject: string;
+  body: string;
+  sent_at: string;
+};
+
+// Demo mailbox
+
+export type AgentState = "idle" | "working" | "failed";
+
+export type MailboxEntry = {
+  claim_id: string;
+  name: string;
+  address: string;
+  stage: StageInfo;
+  last_subject: string | null;
+  last_text: string | null;
+  last_at: string | null;
+  unread_by_agent: number;
+  drafts_waiting: number;
+  agent: AgentState;
+};
+
+export type Reading = {
+  summary: string;
+  sensitive_topics: string[];
+  next_actor: WaitingOn;
+  unsure: boolean;
+  is_automated: boolean;
+};
+
+export type MailboxMessage = {
+  email_id: string;
+  direction: "inbound" | "outbound"; // inbound is from the claimant
+  from_name: string;
+  subject: string;
+  body: string;
+  sent_at: string;
+  sent_automatically: boolean;
+  processed: boolean; // false while it waits for the agent
+  reading: Reading | null;
+};
+
+export type Conversation = {
+  claim_id: string;
+  contact: { name: string; email: string; party: WaitingOn; verified: boolean };
+  stage: StageInfo;
+  handler: Person | null;
+  agent: AgentState;
+  agent_error: string | null;
+  messages: MailboxMessage[]; // oldest first
+  pending: DraftToApprove[];
+};
+
+// Swarm. Mirrors backend/claims/swarm/service.py.
+
+export type JobState = "queued" | "working" | "done" | "waiting" | "busy" | "failed";
+
+export type JobProgress = {
+  claim_id: string;
+  reason: string;
+  state: JobState;
+  started_after: number | null; // seconds from the start of the run
+  seconds: number | null;
+  tokens: number;
+  cost_usd: number;
+  error: string | null;
+};
+
+export type SwarmProgress = {
+  running: boolean;
+  started_at: string | null;
+  finished_at: string | null;
+  max_concurrency: number;
+  jobs: JobProgress[];
+  unmatched_emails: number;
+  error: string | null;
+};
+
+export type RunSummary = {
+  started_at: string;
+  seconds: number;
+  max_concurrency: number;
+  claims: number;
+  failed: number;
+  tokens: number;
+  cost_usd: number;
+};
+
+export type SwarmView = { model: string; waiting_emails: number; current: SwarmProgress; history: RunSummary[] };

@@ -1,65 +1,75 @@
 import type { Metadata } from "next";
-import { Archivo } from "next/font/google";
-import Link from "next/link";
+import { Literata, Mona_Sans } from "next/font/google";
 
 import { switchRole } from "@/app/actions";
 import { AutoSubmitSelect } from "@/components/auto-submit-select";
 import { ClockBar } from "@/components/clock-bar";
-import { getHandlers, getSimulator } from "@/lib/api";
-import { currentHandlerId } from "@/lib/role";
+import { NavRail } from "@/components/nav-rail";
+import { Notices } from "@/components/notices";
+import styles from "@/components/shell.module.css";
+import { getInbox, getQueue, getSimulator, getTeam, getUnmatched } from "@/lib/api";
+import { currentUser } from "@/lib/role";
 
 import "./globals.css";
 
-// The width axis gives the narrow pipeline columns a condensed cut of the same typeface.
-const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo" });
+const mona = Mona_Sans({ subsets: ["latin"], axes: ["wdth"], variable: "--font-mona" });
+const literata = Literata({ subsets: ["latin"], axes: ["opsz"], variable: "--font-literata" });
 
 export const metadata: Metadata = {
   title: "Claims oversight",
   description: "See which auto claims have gone quiet, and why.",
 };
 
-async function Header() {
-  // The page itself shows the error when the API is down, so the header just drops its controls.
-  const data = await Promise.all([getSimulator(), getHandlers(), currentHandlerId()]).catch(() => null);
-  if (!data) return <header className="top"><p className="brand">Claims oversight</p></header>;
-  const [simulator, handlers, handlerId] = data;
-  const handler = handlers.find((h) => h.user_id === handlerId) ?? null;
-
-  return (
-    <header className="top">
-      <div className="top-row">
-        <p className="brand">Claims oversight</p>
-        <nav aria-label="Main">
-          <Link href="/">Pipeline</Link>
-          {!handler && (
-            <>
-              <Link href="/handlers">Handlers</Link>
-              <Link href="/inbox">Inbox</Link>
-              <Link href="/limits">Limits</Link>
-            </>
-          )}
-        </nav>
-        <form action={switchRole} className="role">
-          <label htmlFor="role">View as</label>
-          <AutoSubmitSelect id="role" name="role" key={handlerId} defaultValue={handler?.user_id ?? "manager"}>
-            <option value="manager">Manager</option>
-            {handlers.map((h) => (
-              <option key={h.user_id} value={h.user_id}>{h.name}</option>
-            ))}
-          </AutoSubmitSelect>
-        </form>
-      </div>
-      <ClockBar now={simulator.now} handlerId={handler?.user_id ?? null} />
-    </header>
-  );
+async function shellData() {
+  const user = await currentUser();
+  const [team, simulator, queue, unmatched, inbox] = await Promise.all([
+    getTeam(),
+    getSimulator(),
+    getQueue(user.user_id),
+    getUnmatched(),
+    getInbox(),
+  ]);
+  const approvals = queue.drafts.length + queue.moves.length + queue.documents.length + unmatched.length;
+  return { user, team, now: simulator.now, approvals, emails: inbox.length };
 }
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // The page itself shows the error when the API is down, so the shell just drops its controls.
+  const data = await shellData().catch(() => null);
+
   return (
-    <html lang="en" className={archivo.variable}>
+    <html lang="en" className={`${mona.variable} ${literata.variable}`}>
       <body>
-        <Header />
-        <main>{children}</main>
+        <a href="#content" className={styles.skip}>Skip to content</a>
+        <Notices>
+          <div className={styles.shell}>
+            <NavRail isManager={data?.user.isManager ?? true} approvals={data?.approvals ?? 0} emails={data?.emails ?? 0} />
+            <div>
+              <header className={styles.top}>
+                {data && (
+                  <>
+                    <ClockBar now={data.now} handlerId={data.user.isManager ? null : data.user.user_id} />
+                    <form action={switchRole} className={styles.role}>
+                      <label htmlFor="role">View as</label>
+                      <AutoSubmitSelect
+                        id="role"
+                        name="role"
+                        key={data.user.user_id}
+                        defaultValue={data.user.isManager ? "manager" : data.user.user_id}
+                      >
+                        <option value="manager">{data.team.manager.name} (manager)</option>
+                        {data.team.handlers.map((h) => (
+                          <option key={h.user_id} value={h.user_id}>{h.name}</option>
+                        ))}
+                      </AutoSubmitSelect>
+                    </form>
+                  </>
+                )}
+              </header>
+              <main id="content" tabIndex={-1}>{children}</main>
+            </div>
+          </div>
+        </Notices>
       </body>
     </html>
   );

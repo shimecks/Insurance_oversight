@@ -24,8 +24,15 @@ const DEADLINE_LABEL: Record<Deadline["kind"], string> = {
   decision_notice: "Decision notice",
 };
 
+const shortDayFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: TIME_ZONE });
 const dayFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: TIME_ZONE });
-const longDayFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "full", timeZone: TIME_ZONE });
+const longDayFormat = new Intl.DateTimeFormat("en-US", {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: TIME_ZONE,
+});
 const momentFormat = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",
@@ -36,6 +43,7 @@ const momentFormat = new Intl.DateTimeFormat("en-US", {
 // A date with no time must not shift across time zones.
 const dateOnlyFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
 
+export const formatShortDay = (iso: string) => shortDayFormat.format(new Date(iso));
 export const formatDay = (iso: string) => dayFormat.format(new Date(iso));
 export const formatLongDay = (iso: string) => longDayFormat.format(new Date(iso));
 export const formatMoment = (iso: string) => momentFormat.format(new Date(iso));
@@ -69,3 +77,23 @@ export const urgency = (card: ClaimCard) =>
   card.business_days_used !== null && card.limit_business_days
     ? card.business_days_used / card.limit_business_days
     : 0;
+
+export const formatSeconds = (value: number) =>
+  value < 60 ? `${value < 10 ? value.toFixed(1) : Math.round(value)}s` : `${Math.floor(value / 60)}m ${Math.floor(value % 60)}s`;
+
+export const formatCost = (usd: number) =>
+  usd === 0 ? "$0" : usd < 0.0001 ? "under $0.0001" : `$${usd.toFixed(usd < 0.01 ? 4 : 3)}`;
+
+export const formatNumber = (value: number) => value.toLocaleString("en-US");
+
+export const formatPercent = (share: number) => `${Math.round(share * 100)}%`;
+
+const AGENT_ERROR: Record<string, string> = {
+  OutOfCredit: "The AI model's account is out of credit. Add credit, then try again.",
+  ClaimBusy: "Someone else was working on this claim the whole time. Try again in a few minutes.",
+};
+
+/** The API gives the name of the error. The ones a person can act on are put in plain words. */
+export const agentErrorText = (error: string) => AGENT_ERROR[error] ?? `Something went wrong (${error}).`;
+
+export const firstName = (name: string) => name.split(" ")[0];

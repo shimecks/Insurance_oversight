@@ -1,20 +1,31 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { startTransition } from "react";
+import { startTransition, useEffect, useEffectEvent } from "react";
 
-export default function ErrorPage({ reset }: { error: Error; reset: () => void }) {
+const RETRY_MS = 5000;
+
+export default function ErrorPage({ retry }: { error: unknown; retry: () => void }) {
   const router = useRouter();
-  const retry = () =>
+  const tryAgain = () =>
     startTransition(() => {
-      router.refresh();
-      reset();
+      router.refresh(); // the top bar is outside this boundary, and it dropped its controls too
+      retry();
     });
+  const onTick = useEffectEvent(tryAgain);
+  useEffect(() => {
+    const timer = setInterval(onTick, RETRY_MS);
+    return () => clearInterval(timer);
+  }, []);
+
   return (
     <div className="message">
       <h1>Claims couldn&apos;t be loaded</h1>
-      <p>The dashboard can&apos;t get an answer from the claims API. Check that it is running, then try again.</p>
-      <button onClick={retry}>Try again</button>
+      <p>
+        The dashboard can&apos;t get an answer from the claims API. Check that it is running. This page tries again every
+        few seconds.
+      </p>
+      <button className="button primary" onClick={tryAgain}>Try again now</button>
     </div>
   );
 }

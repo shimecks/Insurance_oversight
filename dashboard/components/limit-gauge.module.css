@@ -1,0 +1,7 @@
+.gauge { display: grid; gap: 0.1875rem; }
+.track { position: relative; height: 5px; margin: 2px 0; background: color-mix(in srgb, currentColor 16%, transparent); }
+.fill { position: absolute; inset: 0 auto 0 0; background: var(--mark, var(--accent)); }
+.tick { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: currentColor; }
+.large { gap: var(--s2); font-weight: 600; }
+.large .track { height: 10px; margin: 4px 0; }
+.large .tick { top: -5px; bottom: -5px; width: 3px; }

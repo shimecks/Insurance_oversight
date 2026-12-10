@@ -1,0 +1,20 @@
+.table { min-width: 62rem; }
+.table :is(th, td) { padding: 0.8125rem var(--s4); text-align: right; white-space: nowrap; font-weight: 400; }
+.table thead th { padding-block: 0.625rem; color: var(--ink-2); font-size: var(--text-sm); font-weight: 550; }
+.table tbody tr { border-top: 1px solid var(--line); }
+.table tbody tr:hover { background: var(--page); }
+.table :is(th:first-child, .wide) { text-align: left; }
+.table tbody th a { font-weight: 600; color: var(--ink); text-decoration-color: var(--line-strong); }
+.wide { width: 30%; }
+.load { display: flex; align-items: center; gap: 0.625rem; }
+.load b { font-weight: 600; }
+.bar { display: flex; gap: 2px; height: 10px; min-width: 2px; }
+.bar > span { border-radius: 1px; }
+.table a:global(.status) { text-decoration: none; }
+.key { display: inline-flex; align-items: center; gap: 0.375rem; }
+.swatch { width: 10px; height: 10px; border-radius: 1px; }
+.escalated { background: var(--escalated); }
+.stale { background: var(--stale-mark); }
+.due_soon { background: #e9b949; }
+.on_track { background: var(--line-strong); }
+.foot { margin-top: var(--s3); max-width: 80ch; }

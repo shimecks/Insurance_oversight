@@ -1,0 +1,10 @@
+.track { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; }
+.track li { display: grid; align-content: start; padding: 0.375rem 0.5rem 0 0; border-top: 4px solid var(--line); color: var(--ink-3); font-size: var(--text-xs); font-stretch: 80%; line-height: 1.25; }
+.track .before { border-color: #8fb3a5; }
+.track .current { border-color: var(--accent); color: var(--ink); font-weight: 650; }
+@media (max-width: 60rem) {
+  .track li:not(.current) .label { display: none; }
+  .track .current { white-space: nowrap; }
+  .track .current .label { width: 0; overflow: visible; }
+  .track li:nth-last-child(-n + 4).current .label { direction: rtl; justify-self: end; }
+}
