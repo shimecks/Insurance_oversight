@@ -1,0 +1,14 @@
+team: {team_id: team-1, name: Auto claims team 1, manager_id: margaret}
+
+users:
+  - {user_id: margaret, team_id: team-1, name: Margaret Osei, email: margaret.osei@insurer.example, role: manager}
+  # Prompt: answers within a day and keeps good notes.
+  - {user_id: daniel, team_id: team-1, name: Daniel Reyes, email: daniel.reyes@insurer.example, role: handler}
+  # Overloaded: has the most claims, and several have gone quiet.
+  - {user_id: carla, team_id: team-1, name: Carla Nguyen, email: carla.nguyen@insurer.example, role: handler}
+  # Good early on, but slow on appeals.
+  - {user_id: tom, team_id: team-1, name: Tom Becker, email: tom.becker@insurer.example, role: handler}
+  # Does the work but rarely logs it, so claims look quiet.
+  - {user_id: aisha, team_id: team-1, name: Aisha Khan, email: aisha.khan@insurer.example, role: handler}
+  # Reliable except with documents, which wait unchecked.
+  - {user_id: luke, team_id: team-1, name: Luke Moretti, email: luke.moretti@insurer.example, role: handler}

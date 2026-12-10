@@ -1,0 +1,55 @@
+{
+  "document_id": "DOC-00029-01",
+  "claim_id": "CLM-2026-00029",
+  "type": "claim_form",
+  "source_file": "claim_form_00029_01.pdf",
+  "received_at": "2026-12-08T20:15:00Z",
+  "verification": "pending",
+  "verification_set_by": null,
+  "verification_reason": null,
+  "fields": {
+    "claim_id": {
+      "value": "CLM-2026-00029",
+      "confidence": 0.98
+    },
+    "policy_number": {
+      "value": "PA-701073",
+      "confidence": 0.98
+    },
+    "loss_date": {
+      "value": "2026-11-28",
+      "confidence": 0.93
+    },
+    "loss_time": {
+      "value": "17:40",
+      "confidence": 0.98
+    },
+    "loss_location": {
+      "value": "Ridge Road, Millbrook",
+      "confidence": 0.97
+    },
+    "description": {
+      "value": "Strong wind on November 28 blew a fence panel into my car on Ridge Road.",
+      "confidence": 0.98
+    },
+    "vehicle_use": {
+      "value": "Personal",
+      "confidence": 0.97
+    },
+    "people_involved": {
+      "value": [
+        "Mei Zhou"
+      ],
+      "confidence": 0.92
+    },
+    "signature": {
+      "value": true,
+      "confidence": 0.96
+    },
+    "signed_date": {
+      "value": "2026-12-07",
+      "confidence": 0.94
+    }
+  },
+  "text": "CLAIM FORM\nClaim id: CLM-2026-00029\nPolicy number: PA-701073\nLoss date: 2026-11-28\nLoss time: 17:40\nLoss location: Ridge Road, Millbrook\nDescription: Strong wind on November 28 blew a fence panel into my car on Ridge Road.\nVehicle use: Personal\nPeople involved: Mei Zhou\nSignature: Yes\nSigned date: 2026-12-07"
+}

@@ -1,0 +1,25 @@
+{
+  "document_id": "DOC-00025-02",
+  "claim_id": "CLM-2026-00025",
+  "type": "drivers_license",
+  "source_file": "drivers_license_00025_02.pdf",
+  "received_at": "2026-12-01T19:00:00Z",
+  "verification": "pending",
+  "verification_set_by": "system",
+  "verification_reason": "expiry_date is before the loss",
+  "fields": {
+    "driver_name": {
+      "value": "Ingrid Solberg",
+      "confidence": 0.99
+    },
+    "license_number": {
+      "value": "S4115325",
+      "confidence": 0.95
+    },
+    "expiry_date": {
+      "value": "2026-08-31",
+      "confidence": 0.96
+    }
+  },
+  "text": "DRIVER'S LICENSE\nDriver name: Ingrid Solberg\nLicense number: S4115325\nExpiry date: 2026-08-31"
+}

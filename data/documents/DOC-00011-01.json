@@ -1,0 +1,55 @@
+{
+  "document_id": "DOC-00011-01",
+  "claim_id": "CLM-2026-00011",
+  "type": "claim_form",
+  "source_file": "claim_form_00011_01.pdf",
+  "received_at": "2026-11-10T00:05:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "claim_id": {
+      "value": "CLM-2026-00011",
+      "confidence": 0.98
+    },
+    "policy_number": {
+      "value": "PA-700407",
+      "confidence": 0.94
+    },
+    "loss_date": {
+      "value": "2026-10-30",
+      "confidence": 0.99
+    },
+    "loss_time": {
+      "value": "17:40",
+      "confidence": 0.92
+    },
+    "loss_location": {
+      "value": "Elm Street, Northfield",
+      "confidence": 0.93
+    },
+    "description": {
+      "value": "Someone hit my parked car on Elm Street on October 30 and drove off.",
+      "confidence": 0.95
+    },
+    "vehicle_use": {
+      "value": "Personal",
+      "confidence": 0.92
+    },
+    "people_involved": {
+      "value": [
+        "Lorraine Pike"
+      ],
+      "confidence": 0.99
+    },
+    "signature": {
+      "value": true,
+      "confidence": 0.94
+    },
+    "signed_date": {
+      "value": "2026-11-08",
+      "confidence": 0.99
+    }
+  },
+  "text": "CLAIM FORM\nClaim id: CLM-2026-00011\nPolicy number: PA-700407\nLoss date: 2026-10-30\nLoss time: 17:40\nLoss location: Elm Street, Northfield\nDescription: Someone hit my parked car on Elm Street on October 30 and drove off.\nVehicle use: Personal\nPeople involved: Lorraine Pike\nSignature: Yes\nSigned date: 2026-11-08"
+}

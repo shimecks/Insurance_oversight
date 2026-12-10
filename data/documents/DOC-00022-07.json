@@ -1,0 +1,47 @@
+{
+  "document_id": "DOC-00022-07",
+  "claim_id": "CLM-2026-00022",
+  "type": "injury_application",
+  "source_file": "injury_application_00022_07.pdf",
+  "received_at": "2026-11-24T21:45:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "claim_id": {
+      "value": "CLM-2026-00022",
+      "confidence": 0.94
+    },
+    "injured_name": {
+      "value": "Colin Mercer",
+      "confidence": 0.92
+    },
+    "loss_date": {
+      "value": "2026-11-13",
+      "confidence": 0.97
+    },
+    "injury_description": {
+      "value": "Neck and shoulder strain",
+      "confidence": 0.98
+    },
+    "treatment": {
+      "value": "Physical therapy twice a week",
+      "confidence": 0.92
+    },
+    "medical_providers": {
+      "value": [
+        "Lakeside Clinic"
+      ],
+      "confidence": 0.99
+    },
+    "other_insurance": {
+      "value": "None",
+      "confidence": 0.99
+    },
+    "signature": {
+      "value": true,
+      "confidence": 0.92
+    }
+  },
+  "text": "INJURY BENEFITS APPLICATION\nClaim id: CLM-2026-00022\nInjured name: Colin Mercer\nLoss date: 2026-11-13\nInjury description: Neck and shoulder strain\nTreatment: Physical therapy twice a week\nMedical providers: Lakeside Clinic\nOther insurance: None\nSignature: Yes"
+}

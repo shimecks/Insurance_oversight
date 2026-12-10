@@ -1,0 +1,29 @@
+{
+  "document_id": "DOC-00007-04",
+  "claim_id": "CLM-2026-00007",
+  "type": "police_report",
+  "source_file": "police_report_00007_04.pdf",
+  "received_at": "2026-09-25T16:15:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "report_number": {
+      "value": "26-50637",
+      "confidence": 0.96
+    },
+    "police_department": {
+      "value": "Eastbrook Police",
+      "confidence": 0.98
+    },
+    "loss_date": {
+      "value": "2026-09-16",
+      "confidence": 0.92
+    },
+    "vin": {
+      "value": "1SYN26TEST0000007",
+      "confidence": 0.93
+    }
+  },
+  "text": "POLICE REPORT\nReport number: 26-50637\nPolice department: Eastbrook Police\nLoss date: 2026-09-16\nVin: 1SYN26TEST0000007"
+}

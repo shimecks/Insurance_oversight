@@ -1,0 +1,33 @@
+{
+  "document_id": "DOC-00022-09",
+  "claim_id": "CLM-2026-00022",
+  "type": "medical_bills",
+  "source_file": "medical_bills_00022_09.pdf",
+  "received_at": "2026-11-24T21:45:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "injured_name": {
+      "value": "Colin Mercer",
+      "confidence": 0.92
+    },
+    "provider_name": {
+      "value": "Lakeside Clinic",
+      "confidence": 0.93
+    },
+    "service_date": {
+      "value": "2026-11-23",
+      "confidence": 0.98
+    },
+    "treatment": {
+      "value": "Examination and X-ray",
+      "confidence": 0.95
+    },
+    "charge": {
+      "value": 640.0,
+      "confidence": 0.92
+    }
+  },
+  "text": "ITEMIZED MEDICAL BILLS\nInjured name: Colin Mercer\nProvider name: Lakeside Clinic\nService date: 2026-11-23\nTreatment: Examination and X-ray\nCharge: 640.0"
+}

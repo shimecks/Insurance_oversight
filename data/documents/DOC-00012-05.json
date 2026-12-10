@@ -1,0 +1,49 @@
+{
+  "document_id": "DOC-00012-05",
+  "claim_id": "CLM-2026-00012",
+  "type": "repair_estimate",
+  "source_file": "repair_estimate_00012_05.pdf",
+  "received_at": "2026-11-04T18:30:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "vin": {
+      "value": "1SYN26TEST0000012",
+      "confidence": 0.97
+    },
+    "shop_name": {
+      "value": "Harbor Street Auto Body",
+      "confidence": 0.94
+    },
+    "shop_contact": {
+      "value": "555-0142",
+      "confidence": 0.97
+    },
+    "estimate_date": {
+      "value": "2026-11-03",
+      "confidence": 0.99
+    },
+    "parts": {
+      "value": 2509.0,
+      "confidence": 0.96
+    },
+    "labor": {
+      "value": 1447.5,
+      "confidence": 0.95
+    },
+    "paint": {
+      "value": 530.75,
+      "confidence": 0.97
+    },
+    "tax": {
+      "value": 337.75,
+      "confidence": 0.94
+    },
+    "total": {
+      "value": 4825.0,
+      "confidence": 0.96
+    }
+  },
+  "text": "REPAIR ESTIMATE\nVin: 1SYN26TEST0000012\nShop name: Harbor Street Auto Body\nShop contact: 555-0142\nEstimate date: 2026-11-03\nParts: 2509.0\nLabor: 1447.5\nPaint: 530.75\nTax: 337.75\nTotal: 4825.0"
+}

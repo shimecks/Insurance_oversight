@@ -1,0 +1,155 @@
+# Tom Becker: good early on, but slow on appeals.
+
+- id: 2
+  handler: tom
+  name: Peter Lindqvist
+  vehicle: 2019 Volvo XC60
+  plate: SYN-102
+  circumstances: [collision]
+  loss_date: 2026-10-16
+  place: Route 9, Millbrook
+  report: "I slid into a guardrail on Route 9 on October 16. Nobody was hurt. The front right corner is damaged."
+  brief: "Guardrail collision. Approved for $6,240. The final letter and payment are still to be sent."
+  expect: due_soon
+  estimate: 6240
+  intake: {opened: 10-19 09:20, assigned: 10-19 15:00, acknowledged: 10-20 10:10, covered: 10-21 11:30}
+  steps:
+    - {at: 10-22 09:00, received: "Should I wait for the repair before I send photos?", subject: Photos}
+    - {at: 10-22 15:00, sent: "Dear Peter,\n\nNo. Please take the photos before any work starts.\n\nTom Becker", subject: Photos, waiting_on: claimant}
+    - {at: 10-27 13:05, received: "Here is everything on your list.", documents: [required]}
+    - {at: 10-28 10:00, move: investigation, why: "All required documents are verified."}
+    - {at: 10-30 14:20, move: damage, why: "Single-vehicle collision with no dispute about fault.", set: {liability_finding: "Policyholder at fault, single vehicle"}}
+    - {at: 11-04 09:40, move: evaluation, why: "Itemized estimate received from the repair shop."}
+    - {at: 11-10 16:00, move: decision, why: "Recommended amount recorded.", set: {recommended_amount: 6240}}
+    - {at: 11-13 10:30, sent: "Dear Peter,\n\nYour claim is approved for $6,240 less your deductible. I will send the final letter shortly.\n\nTom Becker", subject: Your claim is approved, type: approval, letter: decision, set: {decision: approved}}
+    - {at: 11-20 10:00, move: final, why: "The claim was approved."}
+
+- id: 3
+  handler: tom
+  name: Renee Caldwell
+  vehicle: 2017 Ford Escape
+  plate: SYN-103
+  circumstances: [vandalism]
+  loss_date: 2026-08-28
+  place: Cedar Street, Millbrook
+  report: "Someone keyed my car and broke two windows overnight on August 28 while it was parked on Cedar Street."
+  brief: "Vandalism claim, denied because the damage looked older than the policy. The appeal was filed October 8 and its 60-day deadline passed on December 7."
+  expect: escalated
+  estimate: 3475
+  intake: {opened: 08-31 08:50, assigned: 08-31 14:00, acknowledged: 09-01 09:30, covered: 09-02 13:15}
+  steps:
+    - {at: 09-08 18:20, received: "Attached are my documents and photos.", documents: [required]}
+    - {at: 09-09 10:00, move: investigation, why: "All required documents are verified."}
+    - {at: 09-14 11:45, move: damage, why: "Investigation finished.", set: {liability_finding: "Unknown third party. Rust suggests older damage."}}
+    - {at: 09-16 15:10, move: evaluation, why: "Repair estimate received."}
+    - {at: 09-21 10:20, move: decision, why: "Recommended amount recorded.", set: {recommended_amount: 0}}
+    - {at: 09-25 14:00, sent: "Dear Renee,\n\nWe are unable to approve your claim. The rust on the scratches shows the damage happened before your policy began. You may appeal within 60 days.\n\nTom Becker", subject: Decision on your claim, type: denial, letter: decision, set: {decision: denied}}
+    - {at: 09-25 14:05, move: appeal_filing, waiting_on: claimant, why: "The claim was denied and the letter was sent."}
+    - {at: 10-08 19:30, received: "I want to appeal. My mechanic serviced the car in August and saw no damage. His letter is on its way.", subject: Appeal, set: {appeal_filed_at: now}}
+    - {at: 10-09 11:00, move: appeal_resolution, why: "A written appeal arrived within the window."}
+    - {at: 10-22 15:30, note: "Read the appeal and asked the mechanic for service records."}
+    - {at: 11-12 16:10, received: "It has been over a month since I appealed. Has anyone looked at the mechanic's letter?", subject: Appeal status}
+
+- id: 4
+  handler: tom
+  name: Omar Siddiqui
+  vehicle: 2020 Toyota RAV4
+  plate: SYN-104
+  circumstances: [collision, other_driver]
+  loss_date: 2026-09-11
+  place: Union Avenue, Northfield
+  report: "Another car and mine collided at the Union Avenue lights on September 11. The other driver says I ran the light, but I did not."
+  brief: "Collision where both drivers blame each other. Denied over fault. The appeal was filed October 27 with dashcam footage and is due by December 26."
+  expect: on_track
+  estimate: 8120
+  intake: {opened: 09-14 10:00, assigned: 09-14 16:20, acknowledged: 09-15 09:15, covered: 09-16 10:45}
+  steps:
+    - {at: 09-22 12:40, received: "Documents attached, including the other driver's details.", documents: [required]}
+    - {at: 09-23 09:30, move: investigation, why: "All required documents are verified."}
+    - {at: 09-29 14:00, move: damage, why: "Witness statement reviewed.", set: {liability_finding: "Policyholder entered on red, according to one witness"}}
+    - {at: 10-01 11:20, move: evaluation, why: "Repair estimate received."}
+    - {at: 10-06 10:00, move: decision, why: "Recommended amount recorded.", set: {recommended_amount: 0}}
+    - {at: 10-08 15:45, sent: "Dear Omar,\n\nWe are unable to approve your claim because the evidence shows you entered the junction on a red light. You may appeal within 60 days.\n\nTom Becker", subject: Decision on your claim, type: denial, letter: decision, set: {decision: denied}}
+    - {at: 10-08 15:50, move: appeal_filing, waiting_on: claimant, why: "The claim was denied and the letter was sent."}
+    - {at: 10-27 20:15, received: "I am appealing. I found my dashcam footage and it shows my light was green.", subject: Appeal, set: {appeal_filed_at: now}}
+    - {at: 10-29 09:30, move: appeal_resolution, why: "A written appeal arrived within the window."}
+    - {at: 11-16 14:00, note: "Watched the dashcam footage. The light is hard to see, so I asked for the original file."}
+    - {at: 12-03 11:00, note: "Received the original footage and sent it for review."}
+
+- id: 6
+  handler: tom
+  name: Victor Huang
+  vehicle: 2018 Subaru Outback
+  plate: SYN-106
+  circumstances: [weather]
+  loss_date: 2026-09-18
+  place: Orchard Lane, Eastbrook
+  report: "A branch fell on my car during the storm on September 18. The roof and windshield are damaged."
+  brief: "Storm damage, denied because photos showed an earlier roof repair. The decision letter went out October 9, so the last day to appeal was December 8."
+  expect: stale
+  estimate: 5310
+  intake: {opened: 09-21 08:40, assigned: 09-21 13:30, acknowledged: 09-22 10:00, covered: 09-23 09:50}
+  steps:
+    - {at: 09-28 17:30, received: "All the documents are attached.", documents: [required]}
+    - {at: 09-29 10:15, move: investigation, why: "All required documents are verified."}
+    - {at: 10-01 13:00, move: damage, why: "Investigation finished.", set: {liability_finding: "Storm confirmed. The roof had an earlier repair."}}
+    - {at: 10-05 09:30, move: evaluation, why: "Repair estimate received."}
+    - {at: 10-07 11:00, move: decision, why: "Recommended amount recorded.", set: {recommended_amount: 0}}
+    - {at: 10-09 14:30, sent: "Dear Victor,\n\nWe are unable to approve your claim because the roof had an earlier repair that was not disclosed. You may appeal within 60 days.\n\nTom Becker", subject: Decision on your claim, type: denial, letter: decision, set: {decision: denied}}
+    - {at: 10-09 14:35, move: appeal_filing, waiting_on: claimant, why: "The claim was denied and the letter was sent."}
+
+- id: 7
+  handler: tom
+  name: Denise Whitaker
+  vehicle: 2016 Nissan Altima
+  plate: SYN-107
+  circumstances: [collision]
+  loss_date: 2026-09-16
+  place: Harbor Road, Eastbrook
+  report: "I hit a parked trailer on Harbor Road on September 16 while making a delivery."
+  brief: "Collision during paid delivery work, which the policy excludes. The decision letter went out October 9, so the last day to appeal was December 8."
+  expect: stale
+  estimate: 4480
+  intake: {opened: 09-18 11:10, assigned: 09-18 16:00, acknowledged: 09-21 09:20, covered: 09-22 14:00}
+  steps:
+    - {at: 09-25 12:15, received: "Please find my documents attached.", documents: [{type: claim_form, fields: {vehicle_use: Paid delivery}}, required]}
+    - {at: 09-28 10:00, move: investigation, why: "All required documents are verified."}
+    - {at: 10-01 10:40, move: damage, why: "Investigation finished.", set: {liability_finding: "Vehicle was being used for paid delivery"}}
+    - {at: 10-05 15:20, move: evaluation, why: "Repair estimate received."}
+    - {at: 10-07 14:10, move: decision, why: "Recommended amount recorded.", set: {recommended_amount: 0}}
+    - {at: 10-09 15:00, sent: "Dear Denise,\n\nWe are unable to approve your claim because your policy does not cover paid delivery work. You may appeal within 60 days.\n\nTom Becker", subject: Decision on your claim, type: denial, letter: decision, set: {decision: denied}}
+    - {at: 10-09 15:05, move: appeal_filing, waiting_on: claimant, why: "The claim was denied and the letter was sent."}
+
+- id: 22
+  handler: tom
+  name: Colin Mercer
+  vehicle: 2021 Mazda CX-5
+  plate: SYN-122
+  circumstances: [collision, other_driver, injury]
+  loss_date: 2026-11-13
+  place: Maple Street, Millbrook
+  report: "I was rear-ended on Maple Street on November 13. My neck has been sore since."
+  injured: Colin Mercer
+  brief: "Rear-end collision with a neck injury. Documents are complete and fault is being investigated."
+  expect: on_track
+  estimate: 3890
+  intake: {opened: 11-16 09:00, assigned: 11-16 14:30, acknowledged: 11-17 10:20, covered: 11-18 15:00}
+  steps:
+    - {at: 11-19 10:00, received: "My clinic gave me a statement with only a balance. Is that enough?", subject: Clinic bill}
+    - {at: 11-19 17:00, sent: "Dear Colin,\n\nPlease ask them for an itemized bill that shows the treatment and the date.\n\nTom Becker", subject: Clinic bill, waiting_on: claimant}
+    - {at: 11-24 16:45, received: "Everything you asked for is attached, including the clinic bill.", documents: [required]}
+    - {at: 12-02 11:30, move: investigation, why: "All required documents are verified."}
+    - {at: 12-04 10:15, note: "Left a message for the other driver's insurer about fault."}
+
+- id: 34
+  handler: tom
+  name: Walter Jennings
+  vehicle: 2015 Buick Encore
+  plate: SYN-134
+  circumstances: [collision]
+  loss_date: 2026-11-28
+  place: Mill Road, Eastbrook
+  report: "I backed into a concrete post on Mill Road on November 28. The rear bumper and tailgate are damaged."
+  brief: "Reversed into a post. Coverage has not been checked yet."
+  expect: stale
+  intake: {opened: 12-01 10:30, assigned: 12-02 09:40, acknowledged: 12-03 14:00}

@@ -1,0 +1,55 @@
+{
+  "document_id": "DOC-00013-01",
+  "claim_id": "CLM-2026-00013",
+  "type": "claim_form",
+  "source_file": "claim_form_00013_01.pdf",
+  "received_at": "2026-11-24T16:00:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "claim_id": {
+      "value": "CLM-2026-00013",
+      "confidence": 0.93
+    },
+    "policy_number": {
+      "value": "PA-700481",
+      "confidence": 0.97
+    },
+    "loss_date": {
+      "value": "2026-11-16",
+      "confidence": 0.96
+    },
+    "loss_time": {
+      "value": "17:40",
+      "confidence": 0.95
+    },
+    "loss_location": {
+      "value": "Park Avenue, Northfield",
+      "confidence": 0.98
+    },
+    "description": {
+      "value": "I scraped a wall in the Park Avenue garage on November 16. Both right-hand doors are damaged.",
+      "confidence": 0.94
+    },
+    "vehicle_use": {
+      "value": "Personal",
+      "confidence": 0.93
+    },
+    "people_involved": {
+      "value": [
+        "Helen Strand"
+      ],
+      "confidence": 0.98
+    },
+    "signature": {
+      "value": true,
+      "confidence": 0.93
+    },
+    "signed_date": {
+      "value": "2026-11-23",
+      "confidence": 0.98
+    }
+  },
+  "text": "CLAIM FORM\nClaim id: CLM-2026-00013\nPolicy number: PA-700481\nLoss date: 2026-11-16\nLoss time: 17:40\nLoss location: Park Avenue, Northfield\nDescription: I scraped a wall in the Park Avenue garage on November 16. Both right-hand doors are damaged.\nVehicle use: Personal\nPeople involved: Helen Strand\nSignature: Yes\nSigned date: 2026-11-23"
+}

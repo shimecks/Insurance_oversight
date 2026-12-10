@@ -1,0 +1,25 @@
+{
+  "document_id": "DOC-00021-02",
+  "claim_id": "CLM-2026-00021",
+  "type": "drivers_license",
+  "source_file": "drivers_license_00021_02.pdf",
+  "received_at": "2026-11-19T22:20:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "driver_name": {
+      "value": "Fatima Haddad",
+      "confidence": 0.96
+    },
+    "license_number": {
+      "value": "S4112873",
+      "confidence": 0.97
+    },
+    "expiry_date": {
+      "value": "2029-05-31",
+      "confidence": 0.99
+    }
+  },
+  "text": "DRIVER'S LICENSE\nDriver name: Fatima Haddad\nLicense number: S4112873\nExpiry date: 2029-05-31"
+}

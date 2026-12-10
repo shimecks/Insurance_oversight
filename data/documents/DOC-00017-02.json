@@ -1,0 +1,25 @@
+{
+  "document_id": "DOC-00017-02",
+  "claim_id": "CLM-2026-00017",
+  "type": "drivers_license",
+  "source_file": "drivers_license_00017_02.pdf",
+  "received_at": "2026-11-30T21:00:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "driver_name": {
+      "value": "Nadia Petrova",
+      "confidence": 0.96
+    },
+    "license_number": {
+      "value": "S4110421",
+      "confidence": 0.93
+    },
+    "expiry_date": {
+      "value": "2029-05-31",
+      "confidence": 0.99
+    }
+  },
+  "text": "DRIVER'S LICENSE\nDriver name: Nadia Petrova\nLicense number: S4110421\nExpiry date: 2029-05-31"
+}

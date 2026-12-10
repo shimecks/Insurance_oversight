@@ -1,0 +1,138 @@
+# Luke Moretti: reliable except with documents, which wait unchecked.
+
+- id: 18
+  handler: luke
+  name: George Okafor
+  vehicle: 2018 Nissan Maxima
+  plate: SYN-118
+  circumstances: [collision, total_loss, financed]
+  loss_date: 2026-11-12
+  place: Airport Road, Northfield
+  report: "I skidded into a barrier on Airport Road on November 12. The car will not start and the airbags went off."
+  brief: "Total loss of a financed car. The documents are complete, but no appraisal has been ordered."
+  expect: stale
+  estimate: 14200
+  intake: {opened: 11-13 09:30, assigned: 11-13 14:00, acknowledged: 11-16 10:00, covered: 11-17 09:20}
+  steps:
+    - {at: 11-18 09:00, received: "How do I send you the car keys?", subject: Car keys}
+    - {at: 11-18 16:00, sent: "Dear George,\n\nPlease use a tracked courier and include your claim ID in the package.\n\nLuke Moretti", subject: Car keys, waiting_on: claimant}
+    - {at: 11-20 15:40, received: "I sent the keys by courier. The rest is attached.", documents: [required]}
+    - {at: 11-20 16:30, move: investigation, why: "All required documents are verified."}
+    - {at: 11-23 10:00, move: damage, why: "Single vehicle and no dispute about fault.", set: {liability_finding: "Policyholder at fault, single vehicle"}}
+
+- id: 23
+  handler: luke
+  name: Rosa Delgado
+  vehicle: 2019 Mazda 3
+  plate: SYN-123
+  circumstances: [collision, other_driver]
+  loss_date: 2026-11-21
+  place: Queen Street, Northfield
+  report: "Another driver hit my door on Queen Street on November 21. We exchanged details."
+  brief: "Parking lane collision. Some documents are verified, the license is being checked, the estimate was rejected, and the photos and police report are missing."
+  expect: on_track
+  estimate: 2875
+  intake: {opened: 11-23 13:20, assigned: 11-24 09:00, acknowledged: 11-24 15:30, covered: 11-25 14:00}
+  steps:
+    - at: 12-01 17:45
+      received: "Here is what I have so far. The rest will follow."
+      documents:
+        - claim_form
+        - {type: other_driver_details, by_handler: true}
+        - {type: drivers_license, fields: {license_number: {value: S4114099, confidence: 0.71}}}
+        - {type: repair_estimate, fields: {parts: null, labor: null, paint: null, tax: null}, rejected: "The estimate shows one total with no breakdown of parts, labor, paint and tax"}
+    - {at: 12-04 11:20, sent: "Dear Rosa,\n\nThank you. The estimate needs a breakdown of parts, labor, paint and tax, so please ask the shop for a new one.\n\nLuke Moretti", subject: Your repair estimate, waiting_on: claimant}
+
+- id: 24
+  handler: luke
+  name: Dmitri Volkov
+  vehicle: 2016 Hyundai Elantra
+  plate: SYN-124
+  circumstances: [collision]
+  loss_date: 2026-10-31
+  place: Factory Lane, Millbrook
+  report: "I hit a lamp post on Factory Lane on October 31."
+  brief: "Lamp post collision. Dmitri has not replied to three follow-ups since November 5, so Luke needs to call."
+  expect: stale
+  intake: {opened: 11-02 09:50, assigned: 11-02 14:20, acknowledged: 11-03 10:40, covered: 11-05 10:00}
+
+- id: 25
+  handler: luke
+  name: Ingrid Solberg
+  vehicle: 2021 Volvo XC40
+  plate: SYN-125
+  circumstances: [collision]
+  loss_date: 2026-11-18
+  place: Bay Street, Eastbrook
+  report: "I hit a shopping cart rail on Bay Street on November 18. The left side is scraped."
+  brief: "Every document arrived December 1. Four are waiting for Luke to check them."
+  expect: stale
+  estimate: 3055
+  intake: {opened: 11-19 11:00, assigned: 11-19 16:30, acknowledged: 11-20 10:15, covered: 11-23 13:00}
+  steps:
+    - at: 12-01 14:00
+      received: "All five documents are attached. Please let me know they are fine."
+      routine: false
+      documents:
+        - {type: claim_form, fields: {signature: false}}
+        - {type: drivers_license, fields: {expiry_date: "2026-08-31"}}
+        - {type: damage_photos}
+        - police_report
+        - {type: repair_estimate, fields: {shop_contact: null}}
+
+- id: 28
+  handler: luke
+  name: Philip Grant
+  vehicle: 2018 GMC Terrain
+  plate: SYN-128
+  circumstances: [vandalism]
+  loss_date: 2026-11-24
+  place: Abbey Road, Northfield
+  report: "Someone spray-painted my car on Abbey Road on November 24."
+  brief: "Spray-paint damage. Three documents do not match the claim, and Luke still has to check the photos."
+  expect: on_track
+  estimate: 2640
+  intake: {opened: 11-25 09:20, assigned: 11-25 15:00, acknowledged: 11-27 10:30, covered: 11-30 11:15}
+  steps:
+    - at: 12-07 10:10
+      received: "Please find my paperwork attached. Some of it came from the shop and the police."
+      documents:
+        - {type: claim_form, fields: {claim_id: CLM-2026-00082}}
+        - drivers_license
+        - damage_photos
+        - {type: police_report, fields: {loss_date: "2026-11-14"}}
+        - {type: repair_estimate, fields: {vin: 1SYN26TEST0000082}}
+
+- id: 30
+  handler: luke
+  name: Stephen Rourke
+  vehicle: 2020 Jeep Compass
+  plate: SYN-130
+  circumstances: [collision, towing_or_storage]
+  loss_date: 2026-11-14
+  place: Tower Road, Eastbrook
+  report: "I went into a ditch on Tower Road on November 14. The car was towed out."
+  brief: "Went into a ditch. Sent back to document collection because the tow company has more receipts."
+  expect: on_track
+  estimate: 4710
+  intake: {opened: 11-16 13:40, assigned: 11-17 09:10, acknowledged: 11-17 14:00, covered: 11-19 10:20}
+  steps:
+    - {at: 11-20 10:00, received: "Do you need the original towing receipt?", subject: Towing receipt}
+    - {at: 11-23 11:00, sent: "Dear Stephen,\n\nA scan is fine. Please keep the original.\n\nLuke Moretti", subject: Towing receipt, waiting_on: claimant}
+    - {at: 11-24 09:30, received: "Everything on the list is attached.", documents: [required]}
+    - {at: 11-30 13:10, move: investigation, why: "All required documents are verified."}
+    - {at: 12-07 11:00, move: documents, waiting_on: claimant, why: "The tow company charged for storage, but no storage receipt was sent."}
+    - {at: 12-07 11:15, sent: "Dear Stephen,\n\nPlease send the storage receipt from the tow company, as it was not with the others.\n\nLuke Moretti", subject: Storage receipt needed, waiting_on: claimant}
+
+- id: 33
+  handler: luke
+  name: Priya Raman
+  vehicle: 2023 Toyota Prius
+  plate: SYN-133
+  circumstances: [collision, other_driver]
+  loss_date: 2026-12-02
+  place: Church Street, Millbrook
+  report: "A cyclist and I collided on Church Street on December 2, and then a car hit me from behind. Nobody was hurt."
+  brief: "Collision with a cyclist and a second car. Coverage is being checked."
+  expect: on_track
+  intake: {opened: 12-03 09:00, assigned: 12-03 15:20, acknowledged: 12-07 09:30}

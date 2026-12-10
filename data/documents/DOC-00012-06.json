@@ -1,0 +1,29 @@
+{
+  "document_id": "DOC-00012-06",
+  "claim_id": "CLM-2026-00012",
+  "type": "towing_receipts",
+  "source_file": "towing_receipts_00012_06.pdf",
+  "received_at": "2026-11-04T18:30:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "vin": {
+      "value": "1SYN26TEST0000012",
+      "confidence": 0.95
+    },
+    "company_name": {
+      "value": "Metro Towing",
+      "confidence": 0.93
+    },
+    "service_date": {
+      "value": "2026-10-27",
+      "confidence": 0.99
+    },
+    "amount": {
+      "value": 185.0,
+      "confidence": 0.98
+    }
+  },
+  "text": "TOWING AND STORAGE RECEIPTS\nVin: 1SYN26TEST0000012\nCompany name: Metro Towing\nService date: 2026-10-27\nAmount: 185.0"
+}

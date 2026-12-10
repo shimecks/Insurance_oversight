@@ -1,0 +1,25 @@
+{
+  "document_id": "DOC-00012-02",
+  "claim_id": "CLM-2026-00012",
+  "type": "drivers_license",
+  "source_file": "drivers_license_00012_02.pdf",
+  "received_at": "2026-11-04T18:30:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "driver_name": {
+      "value": "Andre Baptiste",
+      "confidence": 0.99
+    },
+    "license_number": {
+      "value": "S4107356",
+      "confidence": 0.98
+    },
+    "expiry_date": {
+      "value": "2029-05-31",
+      "confidence": 0.96
+    }
+  },
+  "text": "DRIVER'S LICENSE\nDriver name: Andre Baptiste\nLicense number: S4107356\nExpiry date: 2029-05-31"
+}

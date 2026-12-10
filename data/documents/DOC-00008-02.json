@@ -1,0 +1,25 @@
+{
+  "document_id": "DOC-00008-02",
+  "claim_id": "CLM-2026-00008",
+  "type": "drivers_license",
+  "source_file": "drivers_license_00008_02.pdf",
+  "received_at": "2026-10-29T13:25:00Z",
+  "verification": "verified",
+  "verification_set_by": "system",
+  "verification_reason": null,
+  "fields": {
+    "driver_name": {
+      "value": "Marcus Bell",
+      "confidence": 0.92
+    },
+    "license_number": {
+      "value": "S4104904",
+      "confidence": 0.93
+    },
+    "expiry_date": {
+      "value": "2029-05-31",
+      "confidence": 0.95
+    }
+  },
+  "text": "DRIVER'S LICENSE\nDriver name: Marcus Bell\nLicense number: S4104904\nExpiry date: 2029-05-31"
+}
