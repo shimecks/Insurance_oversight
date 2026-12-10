@@ -10,6 +10,7 @@ from claims.models import (
     Claim,
     ClaimBrief,
     Document,
+    OpenItem,
     Stage,
     TimelineEvent,
     TimelineKind,
@@ -83,6 +84,7 @@ def claim_detail(
     documents: Iterable[Document],
     timeline: Iterable[TimelineEvent],
     brief: ClaimBrief | None,
+    items: Iterable[OpenItem] = (),
 ) -> ClaimDetail:
     names = {contact.email: contact.name for contact in claim.contacts}
     names |= {user_id: user.name for user_id, user in users.items()}
@@ -96,6 +98,7 @@ def claim_detail(
         circumstances=sorted(claim.circumstances),
         contacts=list(claim.contacts),
         brief=brief.text if brief else None,
+        open_items=[item for item in items if item.settled_at is None],
         documents=document_lines(claim, documents),
         timeline=[
             TimelineEntry(

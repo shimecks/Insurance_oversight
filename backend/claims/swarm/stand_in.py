@@ -35,7 +35,7 @@ class StandInLlm:
         return EmailFacts(
             summary=body[:100], is_automated=False, sensitive_topics=[], asks_what_is_needed=asks,
             other_questions=[] if asks else [body], next_actor="claimant" if asks else "handler",
-            appeals_decision=False, policy_number=None, unsure=False, brief=facts["brief"],
+            appeals_decision=False, policy_number=None, unsure=False, new_items=[], settled_items=[], brief=facts["brief"],
         )
 
 

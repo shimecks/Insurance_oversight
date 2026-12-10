@@ -14,6 +14,7 @@ from claims.models import (
     Deadline,
     Direction,
     EmailType,
+    OpenItem,
     SensitiveTopic,
     Stage,
     TimelineKind,
@@ -77,6 +78,7 @@ class ClaimDetail(BaseModel):
     circumstances: list[Circumstance]
     contacts: list[Contact]
     brief: str | None
+    open_items: list[OpenItem]  # promises and questions nobody has settled, oldest first
     documents: list[DocumentLine]
     timeline: list[TimelineEntry]  # newest first
 

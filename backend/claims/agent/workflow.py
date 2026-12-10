@@ -17,6 +17,7 @@ from langgraph.types import RetryPolicy
 
 from claims.agent import templates
 from claims.agent.llm import Llm
+from claims.agent.memory import events_to_tell, item_facts, update_items
 from claims.agent.steps import (
     EmailFacts,
     Reply,
@@ -49,6 +50,7 @@ from claims.models import (
     JobReason,
     MoveProposal,
     MoveRoute,
+    OpenItem,
     Stage,
     TimelineEvent,
     TimelineKind,
@@ -83,6 +85,8 @@ class RunState(TypedDict, total=False):
     job: Job
     emails: list[Email]  # new ones, oldest first
     readings: list[EmailFacts]  # one for each email
+    items: list[OpenItem]  # promises and questions after these emails
+    covers_event: str | None  # the last event the new brief includes
     proposal: StageProposal | None
     reply: Reply | None  # written by the LLM, so it always needs a person
     draft_ids: list[str]
@@ -117,9 +121,13 @@ def check_attachments(state: RunState, runtime: AgentRuntime) -> dict:
 
 
 def understand(state: RunState, runtime: AgentRuntime) -> dict:
-    """LLM step 1."""
+    """LLM step 1. Reads the brief and only what is new since it was written."""
     context = runtime.context
     detail = _load(state, context)
+    covered = detail.brief.covers_event if detail.brief else None
+    recorded = context.store.list_events_since(detail.claim.claim_id, covered)
+    events = events_to_tell(detail, recorded)
+    items = context.store.list_items(detail.claim.claim_id)
     readings: list[EmailFacts] = []
     for email in state["emails"]:
         contact = find_contact(detail.claim, email.from_address)
@@ -127,12 +135,19 @@ def understand(state: RunState, runtime: AgentRuntime) -> dict:
             context.llm,
             claim=detail.claim,
             brief=readings[-1].brief if readings else _brief(detail),
+            new_events=[] if readings else events,
+            open_items=item_facts(items),
             email=email,
             sender=contact.party.value if contact else "not a contact on this claim",
             attached=_document_facts(detail, email.document_ids),
         )
+        if not (email.is_automated or reading.is_automated):
+            items = update_items(
+                items, reading.new_items, reading.settled_items, email=email, sender=contact,
+                events=[] if readings else events, claim_id=detail.claim.claim_id,
+            )
         readings.append(reading)
-    return {"readings": readings}
+    return {"readings": readings, "items": items, "covers_event": recorded[-1].key if recorded else covered}
 
 
 def update_claim(state: RunState, runtime: AgentRuntime) -> dict:
@@ -183,6 +198,7 @@ def propose(state: RunState, runtime: AgentRuntime) -> dict:
         context.llm,
         claim=claim,
         brief=state["readings"][-1].brief,
+        open_items=item_facts(state["items"]),
         emails=[email_facts(email) for email, _ in new],
         documents=_document_facts(detail),
         possible_moves=possible,
@@ -240,6 +256,7 @@ def write(state: RunState, runtime: AgentRuntime) -> dict:
         context.llm,
         claim=detail.claim,
         brief=state["readings"][-1].brief,
+        open_items=item_facts(state["items"]),
         emails=[email_facts(e) for e in [*earlier, *(e for e, _ in new)]],
         recipient=contact.name if contact else email.from_address,
         handler=detail.handler.name if detail.handler else None,
@@ -307,7 +324,11 @@ def finish(state: RunState, runtime: AgentRuntime) -> dict:
     context, claim_id = runtime.context, state["job"].claim_id
     if state["emails"] and _human_emails(state):
         context.store.save_brief(
-            ClaimBrief(claim_id=claim_id, text=state["readings"][-1].brief, updated_at=context.clock.now())
+            ClaimBrief(
+                claim_id=claim_id, text=state["readings"][-1].brief, updated_at=context.clock.now(),
+                covers_event=state["covers_event"],
+            ),
+            state["items"],
         )
     for email in state["emails"]:
         context.store.mark_email_processed(email.email_id, claim_id)

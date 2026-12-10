@@ -1,7 +1,7 @@
 """Shared data models. Import from here: `from claims.models import Claim, Stage`."""
 
 from claims.models.base import ClaimId, Model
-from claims.models.claim import Claim, ClaimBrief
+from claims.models.claim import Claim, ClaimBrief, OpenItem
 from claims.models.enums import (
     ActionKind,
     AppealOutcome,
@@ -13,6 +13,7 @@ from claims.models.enums import (
     DraftStatus,
     EmailRoute,
     EmailType,
+    ItemKind,
     JobReason,
     MoveRoute,
     Role,
@@ -29,7 +30,7 @@ from claims.models.status import Assessment, ClaimAction, Deadline, EmailRuling,
 __all__ = [
     "ActionKind", "AppealOutcome", "Assessment", "Circumstance", "Claim", "ClaimAction", "ClaimBrief", "ClaimId",
     "ClaimStatus", "Contact", "Deadline", "DeadlineKind", "Decision", "Direction", "Document", "DraftStatus",
-    "Email", "EmailDraft", "EmailReading", "EmailRoute", "EmailRuling", "EmailType", "ExtractedField", "Job",
-    "JobReason", "Model", "MoveProposal", "MoveReview", "MoveRoute", "Role", "SensitiveTopic", "Stage", "Team",
+    "Email", "EmailDraft", "EmailReading", "EmailRoute", "EmailRuling", "EmailType", "ExtractedField",
+    "ItemKind", "Job", "JobReason", "Model", "MoveProposal", "MoveReview", "MoveRoute", "OpenItem", "Role", "SensitiveTopic", "Stage", "Team",
     "TimelineEvent", "TimelineKind", "User", "Verification", "WaitingOn",
 ]

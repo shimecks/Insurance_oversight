@@ -118,7 +118,9 @@ def read_claim(claim_id: str, store: Store, simulator: CurrentSimulator) -> Clai
         raise HTTPException(404, "No such claim")
     users = {user.user_id: user for user in store.list_users(TEAM_ID)}
     assessment = simulator.assess(found.claim)
-    return claim_detail(found.claim, assessment, users, found.documents, found.timeline, found.brief)
+    return claim_detail(
+        found.claim, assessment, users, found.documents, found.timeline, found.brief, store.list_items(claim_id)
+    )
 
 
 @app.get("/claims/{claim_id}/activity")

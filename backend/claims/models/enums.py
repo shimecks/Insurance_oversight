@@ -170,6 +170,11 @@ class TimelineKind(StrEnum):
     CLOSED = "closed"
 
 
+class ItemKind(StrEnum):
+    PROMISE = "promise"
+    QUESTION = "question"
+
+
 class JobReason(StrEnum):
     NEW_EMAIL = "new_email"
     STALE = "stale"

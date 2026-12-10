@@ -88,7 +88,10 @@ def build_dataset(folder: Path = DATA_DIR) -> Dataset:
         users=team.users,
         claims=[replay.claim for replay in replays],
         briefs=[
-            ClaimBrief(claim_id=replay.claim.claim_id, text=replay.spec.brief, updated_at=replay.events[-1].occurred_at)
+            ClaimBrief(
+                claim_id=replay.claim.claim_id, text=replay.spec.brief, updated_at=replay.events[-1].occurred_at,
+                covers_event=replay.events[-1].key,
+            )
             for replay in replays
         ],
         documents=documents,

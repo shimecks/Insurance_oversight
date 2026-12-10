@@ -9,7 +9,7 @@ from sqlalchemy.dialects.sqlite import insert  # Postgres has the same function 
 
 from claims.data import tables as t
 from claims.data.views import ClaimDetail, ClaimSummary, Dataset, ResponseTime, Simulation
-from claims.models import Claim, ClaimBrief, Direction, Document, Email, EmailDraft, Model, Role, Team, TimelineEvent, User
+from claims.models import Claim, ClaimBrief, Direction, Document, Email, EmailDraft, Model, OpenItem, Role, Team, TimelineEvent, User
 
 DEFAULT_PATH = Path(__file__).parents[3] / "data" / "claims.db"
 
@@ -151,9 +151,33 @@ class ClaimStore:
                 _upsert(connection, t.drafts, _draft_row(draft))
             return True
 
-    def save_brief(self, brief: ClaimBrief) -> None:
+    def list_events_since(self, claim_id: str, key: str | None) -> list[TimelineEvent]:
+        """Events recorded after the one with this key, in the order they were recorded. All of them if None."""
+        query = select(t.timeline.c.data).where(t.timeline.c.claim_id == claim_id).order_by(t.timeline.c.position)
+        if key is not None:
+            position = select(t.timeline.c.position).where(t.timeline.c.key == key).scalar_subquery()
+            query = query.where(t.timeline.c.position > position)
+        with self._engine.connect() as connection:
+            return [TimelineEvent.model_validate(data) for data in connection.scalars(query)]
+
+    def save_brief(self, brief: ClaimBrief, items: Iterable[OpenItem] = ()) -> None:
+        """Save the brief and any changed open items together."""
         with self._engine.begin() as connection:
             _upsert(connection, t.briefs, _row(brief, claim_id=brief.claim_id))
+            for item in items:
+                _upsert(connection, t.open_items, _row(
+                    item, item_id=item.item_id, claim_id=item.claim_id, opened_at=item.opened_at.astimezone(UTC)
+                ))
+
+    def list_items(self, claim_id: str) -> list[OpenItem]:
+        """Promises and questions, oldest first, including settled ones."""
+        query = (
+            select(t.open_items.c.data)
+            .where(t.open_items.c.claim_id == claim_id)
+            .order_by(t.open_items.c.opened_at, t.open_items.c.item_id)
+        )
+        with self._engine.connect() as connection:
+            return [OpenItem.model_validate(data) for data in connection.scalars(query)]
 
     def save_document(self, document: Document) -> None:
         with self._engine.begin() as connection:
@@ -308,6 +332,7 @@ class ClaimStore:
             t.users: [_row(user, user_id=user.user_id, team_id=user.team_id) for user in dataset.users],
             t.claims: [_claim_row(claim) for claim in dataset.claims],
             t.briefs: [_row(brief, claim_id=brief.claim_id) for brief in dataset.briefs],
+            t.open_items: [],
             t.documents: [_document_row(document) for document in dataset.documents],
             t.emails: [
                 *(_email_row(email, is_new=False) for email in dataset.emails),

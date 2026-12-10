@@ -11,6 +11,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
 
 from claims import models
+from claims.agent.memory import NewItem, SettledItem
 from claims.agent.steps import EmailFacts, Reply, StageProposal
 from claims.agent.tracing import trace_run
 from claims.agent.workflow import RunState, drafted_key, record
@@ -28,6 +29,7 @@ from claims.models import (
     Job,
     JobReason,
     MoveProposal,
+    OpenItem,
     Role,
     Stage,
     TimelineKind,
@@ -38,7 +40,7 @@ from claims.models import (
 from claims.rules import move_claim
 from claims.rules.interfaces import ClaimLock
 
-SAVED_TYPES = [Job, Email, EmailFacts, StageProposal, Reply]
+SAVED_TYPES = [Job, Email, EmailFacts, NewItem, SettledItem, OpenItem, StageProposal, Reply]
 
 
 class NotAllowed(Exception):

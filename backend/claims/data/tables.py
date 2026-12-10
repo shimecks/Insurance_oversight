@@ -31,6 +31,14 @@ claims = Table(
 
 briefs = Table("briefs", metadata, Column("claim_id", String, primary_key=True), _data())
 
+open_items = Table(
+    "open_items", metadata,
+    Column("item_id", String, primary_key=True),
+    Column("claim_id", String, nullable=False, index=True),
+    Column("opened_at", DateTime(timezone=True), nullable=False),
+    _data(),
+)
+
 documents = Table(
     "documents", metadata,
     Column("document_id", String, primary_key=True),

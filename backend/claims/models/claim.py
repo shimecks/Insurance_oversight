@@ -4,7 +4,7 @@ from decimal import Decimal
 from pydantic import AwareDatetime, Field
 
 from claims.models.base import ClaimId, Model
-from claims.models.enums import AppealOutcome, Circumstance, Decision, Stage, WaitingOn
+from claims.models.enums import AppealOutcome, Circumstance, Decision, ItemKind, Stage, WaitingOn
 from claims.models.people import Contact
 
 
@@ -61,3 +61,18 @@ class ClaimBrief(Model):
     claim_id: ClaimId
     text: str
     updated_at: AwareDatetime
+    covers_event: str | None = None  # key of the last timeline event it includes. Later ones are new to the agent.
+
+
+class OpenItem(Model):
+    """A promise or question on a claim. Kept outside the brief, so rewriting the brief can't lose it."""
+
+    item_id: str
+    claim_id: ClaimId
+    kind: ItemKind
+    owed_by: WaitingOn
+    text: str
+    source_id: str  # the email ID or timeline key it comes from
+    opened_at: AwareDatetime
+    settled_at: AwareDatetime | None = None  # None while open
+    settled_by: str | None = None  # the email ID or timeline key that settled it

@@ -13,6 +13,7 @@ from claims.rules import SimulatedClock, load_config
 READING = {
     "summary": "The sender wrote to us.", "is_automated": False, "sensitive_topics": [], "asks_what_is_needed": False,
     "other_questions": [], "next_actor": "handler", "appeals_decision": False, "policy_number": None, "unsure": False,
+    "new_items": [], "settled_items": [],
     "brief": "Updated brief.",
 }
 
