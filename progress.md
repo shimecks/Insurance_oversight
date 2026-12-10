@@ -93,7 +93,7 @@ The job queue and claim lock are interfaces only. Step 6 writes the working vers
 
 ## Step 3. Dashboard and its API
 
-**Status:** built and committed on `worktree-dashboard`, not merged into `main`. All 406 backend tests pass, including the merged work from steps 1 and 2 (December 9, 2026). The dashboard passes its lint and type checks, but has no automated tests of its own. Its pages were checked by hand in Chrome.
+**Status:** built and committed on `worktree-dashboard`, not merged into `main`. All 439 backend tests pass, including the merged work from steps 1, 2 and 4 (December 10, 2026). The dashboard passes its lint and type checks, but has no automated tests of its own. Its pages were checked by hand in Chrome.
 
 **Done when:** "Manager can advance time and see claims go stale and escalate." A test checks this on the demo dataset: advancing 14 days takes at least three claims from on track to due soon, stale and escalated, with the manager alert on each timeline.
 
@@ -105,6 +105,7 @@ The job queue and claim lock are interfaces only. Step 6 writes the working vers
 | Simulator: moves the clock, changes limits, records alerts | `backend/claims/api/simulator.py` |
 | Response formats, and the code that fills them | `backend/claims/api/schemas.py`, `views.py` |
 | Pipeline, claim, handlers and limits pages | `dashboard/app/` |
+| Added after step 4: the Agent activity panel on the claim page, and an inbox page that lists waiting emails and adds new ones | `dashboard/components/agent-activity.tsx`, `dashboard/app/inbox/` |
 | Clock bar and role switcher, shown on every page | `dashboard/components/`, `dashboard/app/layout.tsx` |
 
 ### How to use it
@@ -131,7 +132,9 @@ For later steps:
 - Claims waiting on a claimant or third party stay stale as time passes, because nothing sends follow-ups until steps 4 and 5. After two simulated weeks, 37 of the 39 open claims are past a limit or deadline.
 - The claim page lists emails in the timeline by subject. It doesn't show their full text.
 - The role switcher is not access control. The API returns every claim on the team to anyone who can reach it.
-- Approvals, Sent automatically, Swarm, Agent activity and email injection belong to later steps. This session has offered to add the Agent activity panel once step 4 provides its data.
+- The Agent activity panel has been checked only with sample data, because this worktree has no Langfuse keys. Check it once with a real run.
+- Nothing processes the inbox until step 6, so added emails wait there.
+- Approvals, Sent automatically and Swarm belong to later steps.
 
 ## Step 4. Claim agent
 
