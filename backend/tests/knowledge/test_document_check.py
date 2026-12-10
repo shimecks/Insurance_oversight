@@ -17,7 +17,7 @@ CLAIM = Claim(
     injured_name="Sam Lee", vin="1HGCM82633A004352", policy_number="PA-1001", loss_date=date(2026, 11, 1),
     stage_entered_at=NOW, clock_started_at=NOW,
 )
-SAMPLES = {"date": "2027-01-15", "amount": 120.5, "count": 4, "yes_no": True, "list": ["Sam Lee"], "text": "Example"}
+SAMPLES = {"date": "2026-12-09", "amount": 120.5, "count": 4, "yes_no": True, "list": ["Sam Lee"], "text": "Example"}
 
 
 def make(kind, *, drop=(), confidence=None, verification="pending", set_by=None, **changes):
@@ -60,6 +60,7 @@ def test_a_correct_document_of_every_type(kind):
         (make("repair_estimate", total=-5), "total is not a valid amount value"),
         (make("repair_estimate", vin="1HGCM82633A004353"), "vin does not match the claim"),
         (make("repair_estimate", estimate_date="2026-10-31"), "estimate_date is before the loss"),
+        (make("towing_receipts", service_date="2026-12-10"), "service_date is after the document was received"),
         (make("claim_form", claim_id="CLM-2026-00042"), "claim_id does not match the claim"),
         (make("claim_form", loss_date="2026-11-02"), "loss_date does not match the claim"),
         (make("claim_form", signature=False), "signature is missing"),
@@ -78,6 +79,7 @@ def test_each_failure_stays_pending_with_its_reason(document, reason):
 def test_limits_are_inclusive():
     assert check(make("repair_estimate", confidence={"total": 0.90})).verification == "verified"
     assert check(make("repair_estimate", estimate_date="2026-11-01")).verification == "verified"
+    assert check(make("drivers_license", expiry_date="2031-05-01")).verification == "verified"
     assert check(make("medical_authorization", expiry_date="2026-12-09")).verification == "verified"
 
 

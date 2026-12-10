@@ -59,12 +59,16 @@ def _compare(claim: Claim, document: Document, facts: Facts, field: str, date_ru
         return None if _same(value, expected) else f"{field} does not match the claim"
     if value is False:  # signature or notarized
         return f"{field} is missing"
-    if date_rule == "on_or_after_loss":
+    if date_rule in ("between_loss_and_received", "on_or_after_loss"):
         if claim.loss_date is None:
             return f"the claim has no loss_date to compare {field} with"
-        return f"{field} is before the loss" if value < claim.loss_date else None
-    if date_rule == "on_or_after_received":
-        return f"{field} is before the document was received" if value < document.received_at.date() else None
+        if value < claim.loss_date:
+            return f"{field} is before the loss"
+    received_on = document.received_at.date()
+    if date_rule == "between_loss_and_received" and value > received_on:
+        return f"{field} is after the document was received"
+    if date_rule == "on_or_after_received" and value < received_on:
+        return f"{field} is before the document was received"
     return None
 
 

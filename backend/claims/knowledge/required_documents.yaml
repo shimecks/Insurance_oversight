@@ -33,6 +33,7 @@ claim_facts:
   - injured_name
 
 date_rules:
+  - between_loss_and_received  # a later date is almost certainly a misread
   - on_or_after_loss
   - on_or_after_received
 
@@ -50,7 +51,7 @@ documents:
     name: Claim form
     needed_for: [always]
     fields: [claim_id, policy_number, loss_date, loss_time, loss_location, description, vehicle_use, people_involved, signature, signed_date]
-    dates: {signed_date: on_or_after_loss}
+    dates: {signed_date: between_loss_and_received}
   drivers_license:
     name: Driver's license
     needed_for: [always]
@@ -70,7 +71,7 @@ documents:
     needed_for: [collision, hit_and_run, vandalism, weather]
     not_for: [total_loss]
     fields: [vin, shop_name, shop_contact, estimate_date, parts, labor, paint, tax, total]
-    dates: {estimate_date: on_or_after_loss}
+    dates: {estimate_date: between_loss_and_received}
   other_driver_details:
     name: Other driver's details
     needed_for: [other_driver]
@@ -112,19 +113,19 @@ documents:
     name: Medical records authorization
     needed_for: [injury]
     fields: [claim_id, injured_name, signature, signed_date, expiry_date]
-    dates: {signed_date: on_or_after_loss, expiry_date: on_or_after_received}
+    dates: {signed_date: between_loss_and_received, expiry_date: on_or_after_received}
   medical_bills:
     name: Itemized medical bills
     needed_for: [injury]
     fields: [injured_name, provider_name, service_date, treatment, charge]
-    dates: {service_date: on_or_after_loss}
+    dates: {service_date: between_loss_and_received}
   wage_verification:
     name: Employer wage verification
     needed_for: [lost_income]
     fields: [claim_id, injured_name, employer_name, pay_rate, usual_hours, absence_start]
-    dates: {absence_start: on_or_after_loss}
+    dates: {absence_start: between_loss_and_received}
   towing_receipts:
     name: Towing and storage receipts
     needed_for: [towing_or_storage]
     fields: [vin, company_name, service_date, amount]
-    dates: {service_date: on_or_after_loss}
+    dates: {service_date: between_loss_and_received}
