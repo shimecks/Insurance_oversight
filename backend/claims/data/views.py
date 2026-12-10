@@ -4,7 +4,7 @@ from typing import Any
 
 from pydantic import AwareDatetime
 
-from claims.models import Claim, ClaimBrief, ClaimId, Document, Email, EmailDraft, Model, Team, TimelineEvent, User
+from claims.models import Claim, ClaimBrief, ClaimId, Document, Email, EmailDraft, Model, OpenItem, Team, TimelineEvent, User
 
 
 class ClaimSummary(Model):
@@ -43,6 +43,7 @@ class Dataset(Model):
     users: tuple[User, ...]
     claims: tuple[Claim, ...]
     briefs: tuple[ClaimBrief, ...] = ()
+    open_items: tuple[OpenItem, ...] = ()
     documents: tuple[Document, ...] = ()
     emails: tuple[Email, ...] = ()
     new_emails: tuple[Email, ...] = ()  # arrived, but no agent has processed them

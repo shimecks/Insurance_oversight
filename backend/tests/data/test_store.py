@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from claims.data import ClaimStore, Dataset, Simulation
-from claims.models import Claim, ClaimBrief, Document, Email, EmailDraft, Stage, Team, TimelineEvent, User
+from claims.models import Claim, ClaimBrief, Document, Email, EmailDraft, OpenItem, Stage, Team, TimelineEvent, User
 
 NOW = datetime(2026, 12, 9, 15, tzinfo=UTC)
 CLAIM = "CLM-2026-00041"
@@ -233,3 +233,21 @@ def test_a_failed_replace_keeps_the_old_data(store):
     with pytest.raises(IntegrityError):
         store.replace_all(dataset(claims=[], events=[event("same"), event("same")]))
     assert store.get_claim(CLAIM).claim == claim()
+
+
+def test_events_since_follow_the_order_they_were_saved(store):
+    store.replace_all(dataset(events=[event("first", NOW), event("second", NOW - timedelta(days=1))]))
+    assert [e.key for e in store.list_events_since(CLAIM, "first")] == ["second"]
+    assert [e.key for e in store.list_events_since(CLAIM, None)] == ["first", "second"]
+    with pytest.raises(KeyError):
+        store.list_events_since(CLAIM, "unknown")
+
+
+def test_items_of_another_claim_are_not_saved(store):
+    item = OpenItem(
+        item_id="I1", claim_id="CLM-2026-99999", kind="question", owed_by="handler", text="Any news?", source_id="E1",
+        opened_at=NOW,
+    )
+    with pytest.raises(ValueError):
+        store.save_brief(ClaimBrief(claim_id=CLAIM, text="Text", updated_at=NOW), [item])
+    assert store.list_items(CLAIM) == []

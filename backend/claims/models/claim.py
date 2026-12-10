@@ -1,7 +1,8 @@
 from datetime import date
 from decimal import Decimal
+from typing import Self
 
-from pydantic import AwareDatetime, Field
+from pydantic import AwareDatetime, Field, model_validator
 
 from claims.models.base import ClaimId, Model
 from claims.models.enums import AppealOutcome, Circumstance, Decision, ItemKind, Stage, WaitingOn
@@ -76,3 +77,9 @@ class OpenItem(Model):
     opened_at: AwareDatetime
     settled_at: AwareDatetime | None = None  # None while open
     settled_by: str | None = None  # the email ID or timeline key that settled it
+
+    @model_validator(mode="after")
+    def _settled_by_something(self) -> Self:
+        if (self.settled_at is None) != (self.settled_by is None):
+            raise ValueError("A settled item needs both when and by what")
+        return self

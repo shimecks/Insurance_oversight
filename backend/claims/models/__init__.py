@@ -28,9 +28,10 @@ from claims.models.records import Document, Email, EmailDraft, EmailReading, Ext
 from claims.models.status import Assessment, ClaimAction, Deadline, EmailRuling, Job, MoveProposal, MoveReview
 
 __all__ = [
-    "ActionKind", "AppealOutcome", "Assessment", "Circumstance", "Claim", "ClaimAction", "ClaimBrief", "ClaimId",
-    "ClaimStatus", "Contact", "Deadline", "DeadlineKind", "Decision", "Direction", "Document", "DraftStatus",
-    "Email", "EmailDraft", "EmailReading", "EmailRoute", "EmailRuling", "EmailType", "ExtractedField",
-    "ItemKind", "Job", "JobReason", "Model", "MoveProposal", "MoveReview", "MoveRoute", "OpenItem", "Role", "SensitiveTopic", "Stage", "Team",
-    "TimelineEvent", "TimelineKind", "User", "Verification", "WaitingOn",
+    "ActionKind", "AppealOutcome", "Assessment", "Circumstance", "Claim", "ClaimAction", "ClaimBrief",
+    "ClaimId", "ClaimStatus", "Contact", "Deadline", "DeadlineKind", "Decision", "Direction", "Document",
+    "DraftStatus", "Email", "EmailDraft", "EmailReading", "EmailRoute", "EmailRuling", "EmailType",
+    "ExtractedField", "ItemKind", "Job", "JobReason", "Model", "MoveProposal", "MoveReview", "MoveRoute",
+    "OpenItem", "Role", "SensitiveTopic", "Stage", "Team", "TimelineEvent", "TimelineKind", "User",
+    "Verification", "WaitingOn",
 ]

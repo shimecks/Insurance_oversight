@@ -32,7 +32,9 @@ from claims.models import (
     Document,
     Email,
     EmailType,
+    ItemKind,
     MoveProposal,
+    OpenItem,
     Stage,
     TimelineEvent,
     TimelineKind,
@@ -94,6 +96,16 @@ def build_dataset(folder: Path = DATA_DIR) -> Dataset:
             )
             for replay in replays
         ],
+        # The written briefs are short labels, so the agent must be told separately about emails nobody answered.
+        open_items=[
+            OpenItem(
+                item_id=f"{replay.claim.claim_id}:{email.email_id}", claim_id=replay.claim.claim_id,
+                kind=ItemKind.QUESTION, owed_by=WaitingOn.HANDLER, text=f"They wrote: {email.body}",
+                source_id=email.email_id, opened_at=email.sent_at,
+            )
+            for replay in replays
+            for email in replay.waiting.values()
+        ],
         documents=documents,
         emails=[email for replay in replays for email in replay.emails],
         new_emails=[
@@ -126,6 +138,7 @@ class Replay:
         self.emails: list[Email] = []
         self.events: list[TimelineEvent] = []
         self.unanswered: str | None = None  # the latest email that needs the handler
+        self.waiting: dict[str, Email] = {}  # every email that still does
         self.keys: set[str] = set()
 
         self.claim = spec.new_claim()
@@ -217,6 +230,7 @@ class Replay:
         routine = bool(documents) if step.routine is None else step.routine
         if not routine:
             self.unanswered = email.email_id
+            self.waiting[email.email_id] = email
         self._send_receipt(email, contact, answers=routine)
 
     def _send_receipt(self, email: Email, contact: Contact, *, answers: bool) -> None:
@@ -242,6 +256,7 @@ class Replay:
         data = {"email_id": email.email_id, "email_type": step.type.value, "automatic": False}
         if self.unanswered and contact.party is WaitingOn.CLAIMANT:
             data["answers_email_id"] = self.unanswered
+            del self.waiting[self.unanswered]
             self.unanswered = None
         self._record(step.at, TimelineKind.EMAIL_SENT, handler_id, email.subject, **data)
         self.claim = handler_acted(self.claim, step.at, step.waiting_on)

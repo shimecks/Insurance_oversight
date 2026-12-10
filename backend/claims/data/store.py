@@ -22,6 +22,10 @@ def _claim_row(claim: Claim) -> dict:
     return _row(claim, claim_id=claim.claim_id, team_id=claim.team_id, handler_id=claim.handler_id)
 
 
+def _item_row(item: OpenItem) -> dict:
+    return _row(item, item_id=item.item_id, claim_id=item.claim_id, opened_at=item.opened_at.astimezone(UTC))
+
+
 def _document_row(document: Document) -> dict:
     return _row(
         document,
@@ -154,20 +158,25 @@ class ClaimStore:
     def list_events_since(self, claim_id: str, key: str | None) -> list[TimelineEvent]:
         """Events recorded after the one with this key, in the order they were recorded. All of them if None."""
         query = select(t.timeline.c.data).where(t.timeline.c.claim_id == claim_id).order_by(t.timeline.c.position)
-        if key is not None:
-            position = select(t.timeline.c.position).where(t.timeline.c.key == key).scalar_subquery()
-            query = query.where(t.timeline.c.position > position)
         with self._engine.connect() as connection:
+            if key is not None:
+                position = connection.scalar(
+                    select(t.timeline.c.position).where(t.timeline.c.key == key, t.timeline.c.claim_id == claim_id)
+                )
+                if position is None:
+                    raise KeyError(f"{claim_id} has no event {key}")
+                query = query.where(t.timeline.c.position > position)
             return [TimelineEvent.model_validate(data) for data in connection.scalars(query)]
 
     def save_brief(self, brief: ClaimBrief, items: Iterable[OpenItem] = ()) -> None:
         """Save the brief and any changed open items together."""
+        items = list(items)
+        if any(item.claim_id != brief.claim_id for item in items):
+            raise ValueError(f"Some items don't belong to {brief.claim_id}")
         with self._engine.begin() as connection:
             _upsert(connection, t.briefs, _row(brief, claim_id=brief.claim_id))
             for item in items:
-                _upsert(connection, t.open_items, _row(
-                    item, item_id=item.item_id, claim_id=item.claim_id, opened_at=item.opened_at.astimezone(UTC)
-                ))
+                _upsert(connection, t.open_items, _item_row(item))
 
     def list_items(self, claim_id: str) -> list[OpenItem]:
         """Promises and questions, oldest first, including settled ones."""
@@ -332,7 +341,7 @@ class ClaimStore:
             t.users: [_row(user, user_id=user.user_id, team_id=user.team_id) for user in dataset.users],
             t.claims: [_claim_row(claim) for claim in dataset.claims],
             t.briefs: [_row(brief, claim_id=brief.claim_id) for brief in dataset.briefs],
-            t.open_items: [],
+            t.open_items: [_item_row(item) for item in dataset.open_items],
             t.documents: [_document_row(document) for document in dataset.documents],
             t.emails: [
                 *(_email_row(email, is_new=False) for email in dataset.emails),

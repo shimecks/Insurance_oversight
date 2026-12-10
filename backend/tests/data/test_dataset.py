@@ -231,3 +231,12 @@ def test_response_times_cover_answered_and_waiting_emails(tmp_path):
     store.close()
     assert {row.handler_id for row in times if row.answered_at} == {"daniel", "carla", "tom", "aisha", "luke"}
     assert any(row.answered_at is None for row in times)
+
+
+def test_every_unanswered_email_is_an_open_question(tmp_path, dataset):
+    load_dataset(tmp_path / "claims.db")
+    store = ClaimStore(tmp_path / "claims.db")
+    unanswered = {e.email_id for e in store.list_response_times(TEAM_ID) if e.answered_at is None}
+    store.close()
+    assert len(unanswered) == 6
+    assert {item.source_id for item in dataset.open_items} == unanswered

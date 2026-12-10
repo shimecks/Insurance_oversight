@@ -81,7 +81,7 @@
   loss_date: 2026-10-27
   place: Bridge Street, Eastbrook
   report: "I hit a deep pothole on Bridge Street on October 27 and then the curb. The car had to be towed."
-  brief: "Pothole and curb collision with towing. Nothing has happened since November 16, and Andre has asked for an update twice."
+  brief: "Pothole and curb collision with towing. Nothing has happened since November 16, and Andre asked for an update on November 30 and got no answer."
   expect: escalated
   estimate: 4825
   intake: {opened: 10-28 10:20, assigned: 10-29 09:30, acknowledged: 10-30 14:45, covered: 11-02 11:00}
