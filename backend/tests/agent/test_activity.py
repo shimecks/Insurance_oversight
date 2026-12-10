@@ -65,6 +65,17 @@ def test_a_failed_run_says_why(langfuse):
     assert run.failed and run.error == "The provider timed out"
 
 
+def test_steps_that_start_together_keep_their_order(langfuse):
+    steps = [
+        row("b", "send_approved", metadata={"langgraph_step": 12}),
+        row("a", "handler_review", metadata={"langgraph_step": 11}),
+    ]
+    langfuse([row("root", "claim agent", None, input='{"resume": {"approved": true}}'), *steps])
+    [run] = get_activity(CLAIM).runs
+    assert run.reason == "approval"
+    assert [s.name for s in run.steps] == ["Asked the handler", "Sent what needed no more approval"]
+
+
 def test_newest_run_first_and_unfinished_runs_left_out(langfuse):
     later = run_rows("t2", startTime=START + timedelta(hours=1), endTime=START + timedelta(hours=2))
     unfinished = run_rows("t3", endTime=None)

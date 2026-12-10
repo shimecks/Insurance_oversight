@@ -24,6 +24,9 @@ STEPS = {
     "write": "Wrote a reply",
     "save_drafts": "Checked who approves it",
     "write_follow_up": "Prepared a follow-up",
+    "send_approved": "Sent what needed no more approval",
+    "handler_review": "Asked the handler",
+    "manager_review": "Asked the manager",
 }
 
 
@@ -49,7 +52,7 @@ class Passage(Model):
 
 class AgentRun(Model):
     trace_id: str
-    reason: str  # new_email or stale
+    reason: str  # new_email, stale, or approval when a decision woke a paused run
     started_at: AwareDatetime
     seconds: float
     failed: bool
@@ -74,7 +77,7 @@ def get_activity(claim_id: str) -> ClaimActivity:
     try:
         client = get_client()
         found = client.api.observations.get_many(
-            session_id=claim_id, fields="core,basic,io,usage,model", limit=MAX_OBSERVATIONS,
+            session_id=claim_id, fields="core,basic,io,usage,model,metadata", limit=MAX_OBSERVATIONS,
             request_options={"timeout_in_seconds": TIMEOUT_SECONDS},
         ).data
         traces = defaultdict(list)
@@ -94,7 +97,7 @@ def read_run(rows: list[dict[str, Any]], url: str | None) -> AgentRun | None:
     if root is None or not root.get("endTime"):
         return None
     children = defaultdict(list)
-    for row in sorted(rows, key=lambda r: r["startTime"]):
+    for row in sorted(rows, key=_order):
         children[row.get("parentObservationId")].append(row)
 
     def calls(row: dict[str, Any]) -> list[dict[str, Any]]:
@@ -122,13 +125,19 @@ def read_run(rows: list[dict[str, Any]], url: str | None) -> AgentRun | None:
         for search in searches
         for p in _as_dict(search.get("output")).get("passages", [])
     }
-    job = _as_dict(root.get("input")).get("job", {})
+    started_with = _as_dict(root.get("input"))
+    reason = "approval" if started_with.get("resume") else started_with.get("job", {}).get("reason", "unknown")
     return AgentRun(
-        trace_id=root["traceId"], reason=job.get("reason", "unknown"), started_at=root["startTime"],
+        trace_id=root["traceId"], reason=reason, started_at=root["startTime"],
         seconds=_seconds(root), failed=_error(root) is not None, error=_error(root),
         cost_usd=round(sum(s.cost_usd for s in steps), 6), tokens=sum(s.tokens for s in steps),
         steps=steps, passages=tuple(passages.values()), url=url,
     )
+
+
+def _order(row: dict[str, Any]) -> tuple[int, Any]:
+    """By LangGraph's step number, because short steps can share a start time."""
+    return int((row.get("metadata") or {}).get("langgraph_step") or 0), row["startTime"]
 
 
 def _seconds(row: dict[str, Any]) -> float:

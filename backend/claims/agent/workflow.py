@@ -109,7 +109,7 @@ def check_attachments(state: RunState, runtime: AgentRuntime) -> dict:
             continue
         checked = check_document(detail.claim, document, context.config.minimum_extraction_confidence)
         context.store.save_document(checked)
-        _record(
+        record(
             context, detail.claim, f"{document.document_id}:received", email.sent_at, TimelineKind.DOCUMENT_RECEIVED,
             email.from_address, f"{_label(document.type)} received",
             data={"document_id": document.document_id, "verification": checked.verification.value},
@@ -123,7 +123,7 @@ def understand(state: RunState, runtime: AgentRuntime) -> dict:
     detail = _load(state, context)
     readings: list[EmailFacts] = []
     for email in state["emails"]:
-        contact = _contact(detail.claim, email.from_address)
+        contact = find_contact(detail.claim, email.from_address)
         reading = understand_email(
             context.llm,
             claim=detail.claim,
@@ -141,7 +141,7 @@ def update_claim(state: RunState, runtime: AgentRuntime) -> dict:
     context = runtime.context
     for email, reading in zip(state["emails"], state["readings"], strict=True):
         detail = _load(state, context)
-        claim, contact = detail.claim, _contact(detail.claim, email.from_address)
+        claim, contact = detail.claim, find_contact(detail.claim, email.from_address)
         automated = email.is_automated or reading.is_automated
         if contact and not automated:
             claim = _add_facts(claim, contact, email, reading)
@@ -149,7 +149,7 @@ def update_claim(state: RunState, runtime: AgentRuntime) -> dict:
             claim = response_received(claim, contact.party, email.sent_at, is_automated=automated)
         if not claim.proof_of_loss_completed_at and _all_verified(claim, detail.documents):
             claim = claim.evolve(proof_of_loss_completed_at=email.sent_at)
-        _record(
+        record(
             context, claim, f"{email.email_id}:received", email.sent_at, TimelineKind.EMAIL_RECEIVED,
             email.from_address, reading.summary, changed=claim,
             data={
@@ -157,6 +157,7 @@ def update_claim(state: RunState, runtime: AgentRuntime) -> dict:
                 "sensitive_topics": sorted(reading.sensitive_topics),
                 "next_actor": reading.next_actor.value,
                 "is_automated": automated,
+                "unsure": reading.unsure,
             },
         )
     return {}
@@ -207,12 +208,12 @@ def apply_stage(state: RunState, runtime: AgentRuntime) -> dict:
     data = {"from": claim.stage.value, "to": move.to_stage.value, "evidence": move.evidence, "confidence": move.confidence}
     if review.route is MoveRoute.AUTOMATIC:
         moved = move_claim(claim, move, detail.documents, now, context.config)
-        _record(
+        record(
             context, claim, key, now, TimelineKind.STAGE_MOVED, AGENT, f"Moved to {move.to_stage.label}",
             changed=moved, data=data,
         )
     else:
-        _record(
+        record(
             context, claim, key, now, TimelineKind.NOTE, AGENT, f"Proposed a move to {move.to_stage.label}",
             data=data | {"route": review.route.value, "problems": list(review.problems)},
         )
@@ -232,7 +233,7 @@ def write(state: RunState, runtime: AgentRuntime) -> dict:
     waiting = {d.reply_to_email_id for d in _pending_replies(context, detail.claim)}
     earlier = [e for e in detail.emails if e.email_id in waiting]
     questions = [q for _, reading in new for q in reading.other_questions] or [reading.summary for _, reading in new]
-    contact = _contact(detail.claim, email.from_address)
+    contact = find_contact(detail.claim, email.from_address)
 
     # As a named step, the passages it finds show up in the trace.
     gather = RunnableLambda(lambda question: _gather(context, detail, question), name="policy search")
@@ -266,19 +267,27 @@ def save_drafts(state: RunState, runtime: AgentRuntime) -> dict:
         )
         # A receipt that needs approval is dropped, because the handler answers the email anyway.
         if draft and (draft.route is EmailRoute.SEND or email_type is not EmailType.RECEIPT):
-            _save_draft(context, detail.claim, draft)
+            _save_draft(context, detail.claim, draft, state["job"], covered if name == "reply" else [])
             draft_ids.append(draft.draft_id)
             return draft.route
         return EmailRoute.DO_NOT_SEND
 
     kind, route = _reply_kind(state, context), None
-    contact = _contact(detail.claim, email.from_address)
+    covered = [e.email_id for e, _ in new]
+    if kind == "none":
+        for email_id in covered:
+            record(
+                context, detail.claim, f"{email_id}:no-reply", context.clock.now(), TimelineKind.NOTE, AGENT,
+                "This email needs no reply", data={"answers_email_id": email_id},
+            )
+    contact = find_contact(detail.claim, email.from_address)
     if kind == "reminder":
         subject, body = templates.document_reminder(contact, _gather(context, detail, "documents still needed"))
         email_type = EmailType.DOCUMENT_REMINDER
         route = save(email_type, "reply", subject, body, templates.TEMPLATE_IDS[email_type])
     elif kind == "written":
         pending = _pending_replies(context, detail.claim)
+        covered = [*(old.reply_to_email_id for old in pending if old.reply_to_email_id not in covered), *covered]
         reply = state["reply"]
         appeal = any(r.appeals_decision for _, r in new) and detail.claim.decision is not None
         email_type = EmailType.APPEAL if appeal else _written_type(reply.type)
@@ -323,7 +332,7 @@ def write_follow_up(state: RunState, runtime: AgentRuntime) -> dict:
             template_id=templates.TEMPLATE_IDS[EmailType.FOLLOW_UP], reply_to=None, reading=None,
         )
         if draft:
-            _save_draft(context, claim, draft)
+            _save_draft(context, claim, draft, state["job"], [])
             draft_ids.append(draft.draft_id)
     return {"draft_ids": draft_ids}
 
@@ -342,7 +351,7 @@ def _reply_kind(state: RunState, context: AgentContext) -> Literal["none", "remi
         return "written"
 
     asked = any(r.asks_what_is_needed for _, r in new)
-    contact = _contact(claim, new[-1][0].from_address)
+    contact = find_contact(claim, new[-1][0].from_address)
     if contact.party is not WaitingOn.CLAIMANT:
         return "written" if asked else "none"
     if not asked:
@@ -359,7 +368,7 @@ def _combined_reading(claim: Claim, new: list[tuple[Email, EmailFacts]]) -> Emai
     return EmailReading(
         sensitive_topics=frozenset(topic for _, r in new for topic in r.sensitive_topics),
         is_automated=False,
-        unsure=any(r.unsure or not _contact(claim, e.from_address) for e, r in new),
+        unsure=any(r.unsure or not find_contact(claim, e.from_address) for e, r in new),
     )
 
 
@@ -397,7 +406,7 @@ def _human_emails(state: RunState) -> list[tuple[Email, EmailFacts]]:
     return [(email, reading) for email, reading in pairs if not (email.is_automated or reading.is_automated)]
 
 
-def _contact(claim: Claim, address: str) -> Contact | None:
+def find_contact(claim: Claim, address: str) -> Contact | None:
     return next((c for c in claim.contacts if c.email.casefold() == address.strip().casefold()), None)
 
 
@@ -473,16 +482,22 @@ def _draft(
     )
 
 
-def _save_draft(context: AgentContext, claim: Claim, draft: EmailDraft) -> None:
+def _save_draft(context: AgentContext, claim: Claim, draft: EmailDraft, job: Job, answers: list[str]) -> None:
+    """Also records which run made the draft, so an approval can wake that run, and which emails it answers."""
     approver = "no approval needed" if draft.route is EmailRoute.SEND else "the handler approves it"
-    _record(
-        context, claim, f"{draft.draft_id}:drafted", draft.created_at, TimelineKind.NOTE, AGENT,
+    record(
+        context, claim, drafted_key(draft.draft_id), draft.created_at, TimelineKind.NOTE, AGENT,
         f"Drafted an email ({draft.type.replace('_', ' ')}): {approver}", draft=draft,
-        data={"draft_id": draft.draft_id, "route": draft.route.value},
+        data={"draft_id": draft.draft_id, "route": draft.route.value, "run": job.key, "answers": answers},
     )
 
 
-def _record(
+def drafted_key(draft_id: str) -> str:
+    """The timeline event that says which run made a draft."""
+    return f"{draft_id}:drafted"
+
+
+def record(
     context: AgentContext,
     claim: Claim,
     key: str,
@@ -504,10 +519,10 @@ def _record(
 # Running it
 
 
-def build_graph(checkpointer=None):
+def add_agent_steps(graph: StateGraph, then: str = END) -> None:
+    """Add the agent's steps to a graph. `then` is the step that follows them."""
     # LLM providers fail in many ways, and an answer that breaks the schema is worth asking for again.
     retry = RetryPolicy(max_attempts=3, retry_on=Exception)
-    graph = StateGraph(RunState, context_schema=AgentContext)
     for step in (load_emails, check_attachments, update_claim, apply_stage, save_drafts, finish, write_follow_up):
         graph.add_node(step.__name__, step)
     for step in (understand, propose, write):
@@ -517,7 +532,9 @@ def build_graph(checkpointer=None):
         START, lambda state: "load_emails" if state["job"].reason is JobReason.NEW_EMAIL else "write_follow_up",
         ["load_emails", "write_follow_up"],
     )
-    graph.add_conditional_edges("load_emails", lambda state: "check_attachments" if state["emails"] else END)
+    graph.add_conditional_edges(
+        "load_emails", lambda state: "check_attachments" if state["emails"] else END, ["check_attachments", END]
+    )
     graph.add_edge("check_attachments", "understand")
     graph.add_edge("understand", "update_claim")
     graph.add_edge("update_claim", "propose")
@@ -525,9 +542,15 @@ def build_graph(checkpointer=None):
     graph.add_conditional_edges("apply_stage", choose_reply)
     graph.add_edge("write", "save_drafts")
     graph.add_edge("save_drafts", "finish")
-    graph.add_edge("finish", END)
-    graph.add_edge("write_follow_up", END)
-    return graph.compile(checkpointer=checkpointer)
+    graph.add_edge("finish", then)
+    graph.add_edge("write_follow_up", then)
+
+
+def build_graph():
+    """The agent alone: it drafts emails but sends nothing. `claims.approvals` adds sending."""
+    graph = StateGraph(RunState, context_schema=AgentContext)
+    add_agent_steps(graph)
+    return graph.compile()
 
 
 def email_job(claim: Claim, emails: Sequence[Email], now: datetime) -> Job:
@@ -539,7 +562,7 @@ def email_job(claim: Claim, emails: Sequence[Email], now: datetime) -> Job:
     )
 
 
-def run_claim(context: AgentContext, job: Job, graph=None) -> RunState:
-    """Wake the agent for one claim, let it work, and return what it did."""
+def run_claim(context: AgentContext, job: Job) -> RunState:
+    """Wake the agent for one claim, let it draft, and return what it did. Sends nothing."""
     with trace_run(job.claim_id, job.key, job.reason.value) as config:
-        return (graph or build_graph()).invoke({"job": job}, config, context=context)
+        return build_graph().invoke({"job": job}, config, context=context)

@@ -182,3 +182,42 @@ All 16 sample emails ran, then the six unclear ones again after clearer instruct
 - **EML-90013:** the claimant will send a receipt on Monday. Under the rules any response hands the claim to the handler, but the expected answer keeps it with the claimant.
 
 The instructions were adjusted using these same emails, so this is not a fair accuracy score. Step 7 needs emails the agent hasn't seen.
+
+## Step 5. Sending and approvals
+
+**Status:** built and committed on `worktree-claim-agent`, not merged into `main`. All 453 backend tests pass (December 10, 2026). The approval pages in the dashboard aren't built yet.
+
+**Done when:** "Receipts send alone, a sensitive draft survives a restart, and a denial can't send without both approvals." Tests check all three. One sensitive email was also run with the real LLM, paused and then approved.
+
+### What was built
+
+| Part | Where |
+|---|---|
+| Runs agents and takes people's decisions, with permission checks | `backend/claims/approvals/desk.py` |
+| The agent's workflow plus sending and two approval pauses | `approvals/workflow.py` |
+| The final rule check and the simulated mailer | `approvals/send.py` |
+| What is waiting for each person | `approvals/queues.py` |
+| Claim lock for one program | `backend/claims/swarm/locks.py` |
+
+### How to use it
+
+- `ClaimDesk.run(job)` wakes a claim's agent. It sends what it may, then finishes or pauses.
+- `ClaimDesk.decide(draft_id, user_id, approved=..., note=, subject=, body=, waiting_on=)` approves, edits or rejects a draft.
+- `decide_move` and `decide_document` handle proposed stage moves and documents that need a person.
+- `read_queue(store, user)` lists everything waiting for a handler or the manager.
+- `NotAllowed` and `ClaimBusy` carry messages that are safe to show.
+
+Paused runs are saved in `data/runs.db`. The draft's status in the claims database decides what may be sent.
+
+### Choices the plan didn't settle
+
+- The rules run again just before sending. If they have become stricter, the draft goes back for the missing approval.
+- The manager approves the exact text or sends it back with a note, and can't edit it. The handler's rejection is final.
+- Only the claim's own handler can give the first approval. On a claim nobody has yet, any handler on the team can.
+- Verifying the last document a claim needs moves it out of stage 4.
+- Sending a denial or partial approval that matches the recorded decision starts the appeal window.
+
+### Not covered
+
+- A handler can't yet write their own email, log a note, assign a claim, or record facts such as the liability finding, the amount or the decision. No step in the plan covers this, and claims can't go through all 10 stages in the demo without it.
+- Sending is simulated. A real mailer must use the email's ID to avoid sending twice.
