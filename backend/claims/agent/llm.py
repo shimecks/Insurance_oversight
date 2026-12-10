@@ -15,6 +15,13 @@ from pydantic import BaseModel
 DEFAULT_MODEL = "openai/gpt-6-luna"
 OPENROUTER_URL = "https://openrouter.ai/api/v1"
 TIMEOUT_SECONDS = 90
+# OpenRouter reserves the cost of the longest possible answer, so without a limit many agents at once run out of credit.
+MAX_OUTPUT_TOKENS = 8_000
+PAYMENT_REQUIRED = 402
+
+
+class OutOfCredit(Exception):
+    """The LLM provider refused a call because the account's credit is too low."""
 
 
 @dataclass
@@ -44,7 +51,12 @@ class ChatLlm:
     def ask[T: BaseModel](self, schema: type[T], instructions: str, facts: dict[str, Any]) -> T:
         # Facts are sent as JSON, so text inside an email can't pose as part of the instructions.
         messages = [("system", instructions), ("human", json.dumps(facts, ensure_ascii=False, default=str))]
-        answer = self._model.with_structured_output(schema, method="json_schema", include_raw=True).invoke(messages)
+        try:
+            answer = self._model.with_structured_output(schema, method="json_schema", include_raw=True).invoke(messages)
+        except Exception as error:
+            if getattr(error, "status_code", None) == PAYMENT_REQUIRED:
+                raise OutOfCredit("Add credit to the LLM provider's account") from error
+            raise
         _add_usage(answer["raw"])
         if answer["parsing_error"]:
             raise answer["parsing_error"]
@@ -71,7 +83,8 @@ def default_llm() -> ChatLlm:
     if "/" in name:
         return ChatLlm(ChatOpenAI(
             model=name, base_url=OPENROUTER_URL, api_key=os.environ["OPENROUTER_API_KEY"], timeout=TIMEOUT_SECONDS,
+            max_tokens=MAX_OUTPUT_TOKENS,
         ))
     if name.startswith("claude-"):
-        return ChatLlm(ChatAnthropic(model=name, max_tokens=16_000, timeout=TIMEOUT_SECONDS))
+        return ChatLlm(ChatAnthropic(model=name, max_tokens=MAX_OUTPUT_TOKENS, timeout=TIMEOUT_SECONDS))
     raise ValueError(f"Unknown model in .env: {name}")
