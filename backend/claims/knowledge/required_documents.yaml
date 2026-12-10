@@ -15,21 +15,107 @@ circumstances:
   - lost_income
   - towing_or_storage
 
+# How the document check uses `fields`:
+# - Every listed field must be present with enough confidence.
+# - A field named in `claim_facts` must equal that fact on the claim.
+# - `signature` and `notarized` must be true.
+# - `dates` gives the rule for any other date.
+# - `handler_only` documents always stay pending for the handler, because nothing on them
+#   can be matched to the claim, or a person has to look at them.
+
+claim_facts:
+  - claim_id
+  - policy_number
+  - vin
+  - loss_date
+  - policyholder_name
+  - driver_name     # the policyholder if nobody was driving
+  - injured_name
+
+date_rules:
+  - on_or_after_loss
+  - on_or_after_received
+
 documents:
-  claim_form: {name: Claim form, needed_for: [always]}
-  drivers_license: {name: Driver's license, needed_for: [always]}
-  damage_photos: {name: Photos of the damage, needed_for: [collision, hit_and_run, vandalism, weather]}
-  police_report: {name: Police report, needed_for: [collision, hit_and_run, theft, vandalism]}
-  repair_estimate: {name: Repair estimate, needed_for: [collision, hit_and_run, vandalism, weather], not_for: [total_loss]}
-  other_driver_details: {name: Other driver's details, needed_for: [other_driver]}
-  theft_affidavit: {name: Vehicle theft affidavit, needed_for: [theft]}
-  vehicle_title: {name: Vehicle title, needed_for: [theft, total_loss], not_for: [financed]}
-  vehicle_keys: {name: Vehicle keys, needed_for: [theft, total_loss]}
-  loan_details: {name: Loan or lease details, needed_for: [theft, total_loss], only_with: financed}
-  odometer_statement: {name: Odometer disclosure statement, needed_for: [total_loss]}
-  power_of_attorney: {name: Power of attorney form, needed_for: [theft, total_loss], only_with: financed}
-  injury_application: {name: Injury benefits application, needed_for: [injury]}
-  medical_authorization: {name: Medical records authorization, needed_for: [injury]}
-  medical_bills: {name: Itemized medical bills, needed_for: [injury]}
-  wage_verification: {name: Employer wage verification, needed_for: [lost_income]}
-  towing_receipts: {name: Towing and storage receipts, needed_for: [towing_or_storage]}
+  claim_form:
+    name: Claim form
+    needed_for: [always]
+    fields: [claim_id, policy_number, loss_date, loss_time, loss_location, description, vehicle_use, people_involved, signature, signed_date]
+    dates: {signed_date: on_or_after_loss}
+  drivers_license:
+    name: Driver's license
+    needed_for: [always]
+    fields: [driver_name, license_number, expiry_date]
+    dates: {expiry_date: on_or_after_loss}
+  damage_photos:
+    name: Photos of the damage
+    needed_for: [collision, hit_and_run, vandalism, weather]
+    fields: [photo_count, license_plate, odometer]
+    handler_only: true
+  police_report:
+    name: Police report
+    needed_for: [collision, hit_and_run, theft, vandalism]
+    fields: [report_number, police_department, loss_date, vin]
+  repair_estimate:
+    name: Repair estimate
+    needed_for: [collision, hit_and_run, vandalism, weather]
+    not_for: [total_loss]
+    fields: [vin, shop_name, shop_contact, estimate_date, parts, labor, paint, tax, total]
+    dates: {estimate_date: on_or_after_loss}
+  other_driver_details:
+    name: Other driver's details
+    needed_for: [other_driver]
+    fields: [other_driver_name, other_driver_phone, other_license_plate, other_insurer, other_policy_number]
+    handler_only: true
+  theft_affidavit:
+    name: Vehicle theft affidavit
+    needed_for: [theft]
+    fields: [claim_id, vin, loss_date, last_seen_location, key_holders, vehicle_condition, signature, notarized]
+  vehicle_title:
+    name: Vehicle title
+    needed_for: [theft, total_loss]
+    not_for: [financed]
+    fields: [vin, title_number, owner_names, signature]
+  vehicle_keys:
+    name: Vehicle keys
+    needed_for: [theft, total_loss]
+    fields: [key_count]
+    handler_only: true
+  loan_details:
+    name: Loan or lease details
+    needed_for: [theft, total_loss]
+    only_with: financed
+    fields: [policyholder_name, lender_name, lender_phone, account_number]
+  odometer_statement:
+    name: Odometer disclosure statement
+    needed_for: [total_loss]
+    fields: [vin, mileage, signature]
+  power_of_attorney:
+    name: Power of attorney form
+    needed_for: [theft, total_loss]
+    only_with: financed
+    fields: [claim_id, vin, owner_names, signature]
+  injury_application:
+    name: Injury benefits application
+    needed_for: [injury]
+    fields: [claim_id, injured_name, loss_date, injury_description, treatment, medical_providers, other_insurance, signature]
+  medical_authorization:
+    name: Medical records authorization
+    needed_for: [injury]
+    fields: [claim_id, injured_name, signature, signed_date, expiry_date]
+    dates: {signed_date: on_or_after_loss, expiry_date: on_or_after_received}
+  medical_bills:
+    name: Itemized medical bills
+    needed_for: [injury]
+    fields: [injured_name, provider_name, service_date, treatment, charge]
+    dates: {service_date: on_or_after_loss}
+  wage_verification:
+    name: Employer wage verification
+    needed_for: [lost_income]
+    fields: [claim_id, injured_name, employer_name, pay_rate, usual_hours, absence_start]
+    dates: {absence_start: on_or_after_loss}
+  towing_receipts:
+    name: Towing and storage receipts
+    needed_for: [towing_or_storage]
+    fields: [vin, company_name, service_date, amount]
+    dates: {service_date: on_or_after_loss}

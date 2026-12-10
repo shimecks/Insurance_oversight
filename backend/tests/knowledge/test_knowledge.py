@@ -86,6 +86,20 @@ def test_requirement_rules_use_known_circumstances():
         assert "only_with" not in rule or rule["only_with"] in known
 
 
+def test_document_check_fields_are_consistent():
+    requirements = load_requirements()
+    facts = set(requirements["claim_facts"])
+    for kind, rule in requirements["documents"].items():
+        fields = rule["fields"]
+        dates = rule.get("dates", {})
+        assert len(fields) == len(set(fields)), kind
+        assert set(dates) <= set(fields) - facts, kind
+        assert set(dates.values()) <= set(requirements["date_rules"]), kind
+        # Every date is checked, and code only verifies what it can match to the claim.
+        assert {f for f in fields if f.endswith("_date")} - facts == {f for f in dates if f.endswith("_date")}, kind
+        assert rule.get("handler_only") or facts & set(fields), kind
+
+
 def test_every_policy_is_chunked_with_a_valid_approval_setting():
     chunks = load_chunks()
     assert {c.metadata["source"] for c in chunks} == {p.name for p in POLICIES_DIR.glob("*.md")}
