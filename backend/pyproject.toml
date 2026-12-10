@@ -4,9 +4,13 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi",
+    "langchain-anthropic",
     "langchain-core",
     "langchain-openai",
     "langchain-text-splitters",
+    "langfuse",
+    "langgraph",
+    "langgraph-checkpoint-sqlite",
     "numpy",
     "pydantic>=2",
     "python-dotenv",
