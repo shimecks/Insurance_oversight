@@ -26,6 +26,7 @@ from claims.models import (
     Email,
     EmailDraft,
     Job,
+    JobReason,
     MoveProposal,
     Role,
     Stage,
@@ -68,15 +69,11 @@ class ClaimDesk:
     def run(self, job: Job) -> RunState:
         """Wake a claim's agent. Sends what it may, then finishes or pauses for approval. Safe to repeat."""
         with self._hold(job.claim_id):
+            self._send_unsent(job.claim_id)
+            if self._is_finished(job):  # starting over would erase a run that is waiting for approval
+                return {"job": job, "draft_ids": []}
             self._checkpointer.delete_thread(job.key)  # left over from a failed attempt, or from before a reset
             return self._invoke({"job": job}, job.claim_id, job.key, job.reason.value)
-
-    def send_unsent(self, claim_id: str) -> None:
-        """Send approved drafts that a crash left behind."""
-        with self._hold(claim_id):
-            for draft in self._store.list_drafts(claim_id):
-                if draft.status is DraftStatus.APPROVED:
-                    send_draft(self.context, self.context.mailer, draft.draft_id)
 
     def decide(
         self,
@@ -174,6 +171,19 @@ class ClaimDesk:
             return document
 
     # Helpers
+
+    def _send_unsent(self, claim_id: str) -> None:
+        """Send approved drafts that a crash left behind."""
+        for draft in self._store.list_drafts(claim_id):
+            if draft.status is DraftStatus.APPROVED:
+                send_draft(self.context, self.context.mailer, draft.draft_id)
+
+    def _is_finished(self, job: Job) -> bool:
+        if job.reason is JobReason.NEW_EMAIL:
+            return not self._store.get_new_emails(job.email_ids)
+        drafts = {d.draft_id for d in self._store.list_drafts(job.claim_id)}
+        timeline = self._detail(job.claim_id).timeline
+        return any(e.data.get("run") == job.key and e.data["draft_id"] in drafts for e in timeline)
 
     def _invoke(self, value: dict | Command, claim_id: str, thread_id: str, reason: str) -> RunState:
         with trace_run(claim_id, thread_id, reason) as config:

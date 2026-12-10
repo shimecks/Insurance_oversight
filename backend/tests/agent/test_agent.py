@@ -36,7 +36,8 @@ def events(detail, kind):
     ("clm-2026-00004", "also CLM-2026-00005", "CLM-2026-00004"),
     ("Hi", "It is CLM-2026-00004, yes CLM-2026-00004.", "CLM-2026-00004"),
     ("Hi", "CLM-2026-00004 or CLM-2026-00005", None),
-    ("CLM-2026-000041", "no ID", None),
+    ("CLM-2026-123456", "more than 99,999 claims in a year", "CLM-2026-123456"),
+    ("CLM-2026-0004", "too short", None),
 ])
 def test_matching_uses_the_claim_id_only(context, subject, body, expected):
     email = inbox(context, "EML-90002")[0].evolve(subject=subject, body=body)

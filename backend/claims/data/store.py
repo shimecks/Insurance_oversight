@@ -78,6 +78,10 @@ class ClaimStore:
             data = connection.scalar(select(t.teams.c.data).where(t.teams.c.team_id == team_id))
         return Team.model_validate(data) if data else None
 
+    def save_team(self, team: Team) -> None:
+        with self._engine.begin() as connection:
+            _upsert(connection, t.teams, _row(team, team_id=team.team_id))
+
     def list_users(self, team_id: str) -> list[User]:
         query = select(t.users.c.data).where(t.users.c.team_id == team_id).order_by(t.users.c.user_id)
         with self._engine.connect() as connection:

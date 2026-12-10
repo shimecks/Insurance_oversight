@@ -95,8 +95,7 @@ type AgentRuntime = Runtime[AgentContext]
 
 
 def load_emails(state: RunState, runtime: AgentRuntime) -> dict:
-    wanted = set(state["job"].email_ids)
-    return {"emails": [e for e in runtime.context.store.list_new_emails() if e.email_id in wanted], "draft_ids": []}
+    return {"emails": runtime.context.store.get_new_emails(state["job"].email_ids), "draft_ids": []}
 
 
 def check_attachments(state: RunState, runtime: AgentRuntime) -> dict:

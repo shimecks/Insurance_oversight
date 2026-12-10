@@ -12,24 +12,41 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from claims.agent.activity import ActivityUnavailable, ClaimActivity, get_activity
+from claims.agent.llm import model_name
+from claims.api.mailbox import conversation, mailbox_entry, next_subject
 from claims.api.schemas import (
     AdvanceRequest,
+    AutoSend,
     ClaimDetail,
+    Conversation,
+    DocumentDecision,
+    DraftDecision,
+    FileEmail,
     HandlerRow,
     InboxEmail,
     Limits,
+    MailboxEntry,
+    MoveDecision,
     NewEmail,
+    NewMessage,
+    Person,
     Pipeline,
+    SentEmail,
     SimulatorState,
     SimulatorUpdate,
+    StartSwarm,
+    SwarmView,
+    TeamInfo,
 )
 from claims.api.simulator import NoData, Simulator
+from claims.approvals import ClaimBusy, NotAllowed, Queue, read_queue
 from claims.api.views import claim_card, claim_detail, stage_info
 from claims.data import TEAM_ID, ClaimStore, load_dataset
 from claims.data.replay import CLAIMS_ADDRESS
 from claims.data.store import DEFAULT_PATH
-from claims.models import ClaimStatus, Direction, Email, Stage
-from claims.rules import business_days_between
+from claims.models import Claim, ClaimStatus, Direction, Document, Email, EmailDraft, Stage, TimelineKind
+from claims.rules import MoveNotAllowed, business_days_between
+from claims.swarm.service import Swarm
 
 app = FastAPI(title="Claims oversight")
 _changing = Lock()  # two clock changes at once could skip or repeat a day
@@ -56,6 +73,27 @@ def get_simulator(store: Store) -> Simulator:
 
 
 CurrentSimulator = Annotated[Simulator, Depends(get_simulator)]
+
+
+@cache
+def open_swarm(path: Path) -> Swarm:
+    """One for each database, because it holds the claim locks."""
+    return Swarm(open_store(path), TEAM_ID, path.with_name("runs.db"))
+
+
+def get_swarm(path: DatabasePath) -> Swarm:
+    return open_swarm(path)
+
+
+CurrentSwarm = Annotated[Swarm, Depends(get_swarm)]
+
+
+@app.exception_handler(NotAllowed)
+@app.exception_handler(ClaimBusy)
+@app.exception_handler(MoveNotAllowed)
+def refused(_request: Request, error: Exception) -> JSONResponse:
+    """These messages are written for people."""
+    return JSONResponse({"detail": str(error)}, status_code=409)
 
 
 @app.exception_handler(NoData)
@@ -154,11 +192,17 @@ def read_simulator(simulator: CurrentSimulator) -> SimulatorState:
 
 
 @app.post("/simulator/advance")
-def advance_clock(request: AdvanceRequest, store: Store) -> SimulatorUpdate:
+def advance_clock(request: AdvanceRequest, store: Store, swarm: CurrentSwarm) -> SimulatorUpdate:
+    sent = 0
+
+    def send_follow_ups() -> None:
+        nonlocal sent
+        sent += sum(result.outcome == "done" for result in swarm.send_follow_ups())
+
     with _changing:
         simulator = Simulator(store, TEAM_ID)
-        changes = simulator.advance(request.days)
-    return SimulatorUpdate(now=simulator.now, limits=simulator.limits, changes=changes)
+        changes = simulator.advance(request.days, send_follow_ups)
+    return SimulatorUpdate(now=simulator.now, limits=simulator.limits, changes=changes, follow_ups_sent=sent)
 
 
 @app.put("/simulator/limits")
@@ -172,9 +216,186 @@ def change_limits(limits: Limits, store: Store) -> SimulatorUpdate:
 
 
 @app.post("/simulator/reset")
-def reset(store: Store, path: DatabasePath) -> SimulatorState:
+def reset(store: Store, path: DatabasePath, swarm: CurrentSwarm) -> SimulatorState:
     """Put back the original claims, time and limits."""
     with _changing:
+        if swarm.is_busy():
+            raise HTTPException(409, "Agents are still working. Reset when they have finished.")
         load_dataset(path)
+        swarm.forget_failures()
         simulator = Simulator(store, TEAM_ID)
     return SimulatorState(now=simulator.now, limits=simulator.limits)
+
+
+# The team
+
+
+@app.get("/team")
+def read_team(store: Store) -> TeamInfo:
+    team = store.get_team(TEAM_ID)
+    if team is None:
+        raise NoData
+    people = {u.user_id: Person(user_id=u.user_id, name=u.name) for u in store.list_users(TEAM_ID)}
+    return TeamInfo(
+        name=team.name, auto_send_enabled=team.auto_send_enabled, manager=people[team.manager_id],
+        handlers=[people[handler.user_id] for handler in store.list_handlers(TEAM_ID)],
+    )
+
+
+@app.put("/team/auto-send")
+def switch_auto_send(request: AutoSend, store: Store) -> TeamInfo:
+    """When off, every automatic email waits for the handler instead."""
+    team = store.get_team(TEAM_ID)
+    if team is None:
+        raise NoData
+    store.save_team(team.evolve(auto_send_enabled=request.enabled))
+    return read_team(store)
+
+
+# Approvals
+
+
+@app.get("/queue")
+def read_waiting(user_id: str, store: Store) -> Queue:
+    """Everything waiting for this handler or manager."""
+    user = next((u for u in store.list_users(TEAM_ID) if u.user_id == user_id), None)
+    if user is None:
+        raise HTTPException(404, "No such person on the team")
+    return read_queue(store, user)
+
+
+@app.post("/drafts/{draft_id}/decision")
+def decide_draft(draft_id: str, decision: DraftDecision, swarm: CurrentSwarm) -> EmailDraft:
+    return swarm.desk.decide(
+        draft_id, decision.user_id, approved=decision.approved, note=decision.note, subject=decision.subject,
+        body=decision.body, waiting_on=decision.waiting_on,
+    )
+
+
+@app.post("/claims/{claim_id}/move")
+def decide_move(claim_id: str, decision: MoveDecision, swarm: CurrentSwarm) -> Claim:
+    return swarm.desk.decide_move(claim_id, decision.proposal_key, decision.user_id, approved=decision.approved)
+
+
+@app.post("/claims/{claim_id}/documents/{document_id}")
+def decide_document(
+    claim_id: str, document_id: str, decision: DocumentDecision, swarm: CurrentSwarm
+) -> Document:
+    return swarm.desk.decide_document(
+        claim_id, document_id, decision.user_id, verified=decision.verified, reason=decision.reason
+    )
+
+
+@app.get("/unmatched")
+def read_unmatched(store: Store) -> list[InboxEmail]:
+    """Emails that match no claim, so a person has to pick one. Oldest first."""
+    return [InboxEmail.model_validate(email, from_attributes=True) for email in store.list_unmatched_emails()]
+
+
+@app.post("/unmatched/{email_id}/file", status_code=204)
+def file_email(email_id: str, request: FileEmail, store: Store, swarm: CurrentSwarm) -> None:
+    """File the email under a claim, and wake that claim's agent."""
+    _open_claim(store, request.claim_id)
+    try:
+        store.return_to_inbox(email_id, request.claim_id)
+    except KeyError as error:
+        raise HTTPException(404, "No such email") from error
+    except ValueError as error:
+        raise HTTPException(409, "This email already has a claim") from error
+    swarm.wake_claim(request.claim_id)
+
+
+@app.get("/sent")
+def read_sent(store: Store) -> list[SentEmail]:
+    """Every email the agents sent alone, newest first."""
+    found = []
+    for summary in store.list_claims(TEAM_ID):
+        detail = store.get_claim(summary.claim.claim_id)
+        emails = {email.email_id: email for email in detail.emails}
+        for event in detail.timeline:
+            if event.kind is TimelineKind.EMAIL_SENT and event.data.get("automatic"):
+                email = emails[event.data["email_id"]]
+                found.append(SentEmail(
+                    email_id=email.email_id, claim_id=detail.claim.claim_id,
+                    policyholder_name=detail.claim.policyholder_name,
+                    handler_name=detail.handler.name if detail.handler else None,
+                    email_type=event.data["email_type"], to_address=email.to_address, subject=email.subject,
+                    body=email.body, sent_at=email.sent_at,
+                ))
+    return sorted(found, key=lambda email: email.sent_at, reverse=True)
+
+
+# Demo mailbox
+
+
+@app.get("/mailbox")
+def read_mailbox(store: Store, swarm: CurrentSwarm) -> list[MailboxEntry]:
+    """Every claimant on an open claim, with the latest conversation first."""
+    new = store.list_new_emails()
+    entries = [
+        entry
+        for summary in store.list_claims(TEAM_ID)
+        if summary.claim.closed_at is None
+        and (entry := mailbox_entry(store, summary.claim.claim_id, new, swarm.claim_work(summary.claim.claim_id)))
+    ]
+    return sorted(entries, key=lambda e: (e.last_at is not None, e.last_at), reverse=True)
+
+
+@app.get("/mailbox/{claim_id}")
+def read_conversation(claim_id: str, store: Store, swarm: CurrentSwarm) -> Conversation:
+    _open_claim(store, claim_id)
+    found = conversation(store, claim_id, swarm.claim_work(claim_id))
+    if found is None:
+        raise HTTPException(404, "This claim has no claimant to write as")
+    return found
+
+
+@app.post("/mailbox/{claim_id}", status_code=202)
+def send_as_claimant(
+    claim_id: str, new: NewMessage, store: Store, simulator: CurrentSimulator, swarm: CurrentSwarm
+) -> Conversation:
+    """Send an email as the claimant and wake the claim's agent. Poll the conversation to see the answer."""
+    _open_claim(store, claim_id)
+    found = conversation(store, claim_id, swarm.claim_work(claim_id))
+    if found is None:
+        raise HTTPException(404, "This claim has no claimant to write as")
+    email_id = f"EML-{uuid4().hex[:12]}"
+    store.add_email(
+        Email(
+            email_id=email_id, claim_id=None, thread_id=email_id, direction=Direction.INBOUND,
+            from_address=found.contact.email, to_address=CLAIMS_ADDRESS, sent_at=simulator.now,
+            subject=next_subject(claim_id, new.subject, found), body=new.body,
+        ),
+        is_new=True,
+    )
+    swarm.wake_claim(claim_id)
+    return conversation(store, claim_id, swarm.claim_work(claim_id))
+
+
+# Swarm
+
+
+@app.get("/swarm")
+def read_swarm(store: Store, swarm: CurrentSwarm) -> SwarmView:
+    return SwarmView(
+        model=model_name(), waiting_emails=len(store.list_new_emails()), current=swarm.progress(),
+        history=swarm.history(),
+    )
+
+
+@app.post("/swarm/run", status_code=202)
+def run_swarm(request: StartSwarm, store: Store, swarm: CurrentSwarm) -> SwarmView:
+    """Start one agent for each claim with new email. Poll `GET /swarm` to follow them."""
+    if not store.list_new_emails():
+        raise HTTPException(409, "The inbox is empty, so there is nothing to do")
+    if not swarm.start_inbox(request.max_concurrency):
+        raise HTTPException(409, "A run is already going")
+    return read_swarm(store, swarm)
+
+
+def _open_claim(store: ClaimStore, claim_id: str) -> None:
+    found = store.get_claim(claim_id)
+    if found is None or found.claim.team_id != TEAM_ID:
+        raise HTTPException(404, "No such claim")
+    if found.claim.closed_at:
+        raise HTTPException(409, "This claim is closed")

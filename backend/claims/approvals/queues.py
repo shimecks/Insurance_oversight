@@ -59,7 +59,7 @@ def read_queue(store: ClaimStore, user: User) -> Queue:
     """The manager sees drafts that need a second approval. A handler sees everything waiting on their claims."""
     if user.role is Role.MANAGER:
         drafts = [d for d in store.list_drafts(team_id=user.team_id) if d.status is DraftStatus.AWAITING_MANAGER]
-        return Queue(drafts=[_draft(store.get_claim(draft.claim_id), draft) for draft in drafts])
+        return Queue(drafts=[draft_to_approve(store.get_claim(draft.claim_id), draft) for draft in drafts])
 
     mine = [
         store.get_claim(summary.claim.claim_id)
@@ -69,7 +69,7 @@ def read_queue(store: ClaimStore, user: User) -> Queue:
     by_claim = {detail.claim.claim_id: detail for detail in mine}
     waiting = [d for d in store.list_drafts(team_id=user.team_id) if d.status is DraftStatus.AWAITING_HANDLER]
     return Queue(
-        drafts=[_draft(by_claim[d.claim_id], d) for d in waiting if d.claim_id in by_claim],
+        drafts=[draft_to_approve(by_claim[d.claim_id], d) for d in waiting if d.claim_id in by_claim],
         moves=[move for detail in mine if (move := open_move(detail))],
         documents=[
             DocumentToCheck(policyholder_name=detail.claim.policyholder_name, document=document)
@@ -99,7 +99,7 @@ def _move(detail: ClaimDetail, event: TimelineEvent) -> MoveToConfirm:
     )
 
 
-def _draft(detail: ClaimDetail, draft: EmailDraft) -> DraftToApprove:
+def draft_to_approve(detail: ClaimDetail, draft: EmailDraft) -> DraftToApprove:
     about = [e for e in detail.timeline if e.data.get("draft_id") == draft.draft_id]
     answers = next((e.data["answers"] for e in about if e.key == drafted_key(draft.draft_id)), [])
     return DraftToApprove(

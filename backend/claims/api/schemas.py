@@ -2,9 +2,25 @@
 
 from datetime import date
 
+from typing import Literal
+
 from pydantic import AwareDatetime, BaseModel, Field, PositiveInt
 
-from claims.models import Circumstance, ClaimStatus, Contact, Deadline, Stage, TimelineKind, WaitingOn
+from claims.approvals.queues import DraftToApprove
+from claims.models import (
+    Circumstance,
+    ClaimStatus,
+    Contact,
+    Deadline,
+    Direction,
+    EmailType,
+    SensitiveTopic,
+    Stage,
+    TimelineKind,
+    WaitingOn,
+)
+from claims.swarm.dispatcher import MAX_CONCURRENCY
+from claims.swarm.service import RunSummary, SwarmProgress
 
 
 class StageInfo(BaseModel):
@@ -104,6 +120,7 @@ class SimulatorState(BaseModel):
 
 class SimulatorUpdate(SimulatorState):
     changes: list[Change]  # oldest first
+    follow_ups_sent: int = 0  # by the agents, on the simulated days that passed
 
 
 class AdvanceRequest(BaseModel):
@@ -126,3 +143,139 @@ class NewEmail(BaseModel):
     from_address: str = Field(pattern=r"^[^@\s]+@[^@\s]+$", max_length=254)
     subject: str = Field(max_length=200)
     body: str = Field(min_length=1, max_length=10_000)
+
+
+# People
+
+
+class Person(BaseModel):
+    user_id: str
+    name: str
+
+
+class TeamInfo(BaseModel):
+    name: str
+    auto_send_enabled: bool  # the off switch for automatic emails
+    manager: Person
+    handlers: list[Person]
+
+
+class AutoSend(BaseModel):
+    enabled: bool
+
+
+# Approvals. `claims.approvals.queues.Queue` is returned as it is.
+
+
+class DraftDecision(BaseModel):
+    user_id: str
+    approved: bool
+    note: str | None = Field(default=None, max_length=2000)
+    subject: str | None = Field(default=None, max_length=300)  # the handler's edits
+    body: str | None = Field(default=None, max_length=20_000)
+    waiting_on: WaitingOn | None = None  # who acts next, if the reply changes that
+
+
+class MoveDecision(BaseModel):
+    user_id: str
+    proposal_key: str
+    approved: bool
+
+
+class DocumentDecision(BaseModel):
+    user_id: str
+    verified: bool
+    reason: str | None = Field(default=None, max_length=1000)  # required to reject
+
+
+class FileEmail(BaseModel):
+    """The claim a person picked for an email that matched none."""
+
+    claim_id: str
+
+
+class SentEmail(BaseModel):
+    """An email the agent sent with no approval."""
+
+    email_id: str
+    claim_id: str
+    policyholder_name: str
+    handler_name: str | None
+    email_type: EmailType
+    to_address: str
+    subject: str
+    body: str
+    sent_at: AwareDatetime
+
+
+# Demo mailbox: play the claimant, and see what the agent does
+
+
+type AgentState = Literal["idle", "working", "failed"]
+
+
+class MailboxEntry(BaseModel):
+    """One claimant in the list."""
+
+    claim_id: str
+    name: str
+    address: str
+    stage: StageInfo
+    last_subject: str | None
+    last_text: str | None
+    last_at: AwareDatetime | None
+    unread_by_agent: int  # waiting in the inbox
+    drafts_waiting: int  # replies that need a person
+    agent: AgentState
+
+
+class Reading(BaseModel):
+    """What the agent understood from an email."""
+
+    summary: str
+    sensitive_topics: list[SensitiveTopic]
+    next_actor: WaitingOn
+    unsure: bool
+    is_automated: bool
+
+
+class MailboxMessage(BaseModel):
+    email_id: str
+    direction: Direction  # inbound is from the claimant
+    from_name: str
+    subject: str
+    body: str
+    sent_at: AwareDatetime
+    sent_automatically: bool  # outbound with no approval
+    processed: bool  # False while it waits for the agent
+    reading: Reading | None = None  # only for emails the agent has read
+
+
+class Conversation(BaseModel):
+    claim_id: str
+    contact: Contact
+    stage: StageInfo
+    handler: Person | None
+    agent: AgentState
+    agent_error: str | None
+    messages: list[MailboxMessage]  # oldest first
+    pending: list[DraftToApprove]  # replies the agent wrote that a person must approve
+
+
+class NewMessage(BaseModel):
+    subject: str = Field(default="", max_length=200)
+    body: str = Field(min_length=1, max_length=10_000)
+
+
+# Swarm
+
+
+class SwarmView(BaseModel):
+    model: str  # the LLM in use
+    waiting_emails: int
+    current: SwarmProgress  # the latest run, even if it has finished
+    history: list[RunSummary]  # newest first, so runs at 1, 5 and 25 agents can be compared
+
+
+class StartSwarm(BaseModel):
+    max_concurrency: int = Field(ge=1, le=MAX_CONCURRENCY)

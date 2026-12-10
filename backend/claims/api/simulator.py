@@ -1,5 +1,6 @@
 """Moves the simulated clock and changes limits, recording the alerts the stale engine asks for."""
 
+from collections.abc import Callable
 from datetime import datetime, timedelta
 
 from claims.api.schemas import Change, Limits
@@ -8,7 +9,7 @@ from claims.models import ActionKind, Assessment, Claim, ClaimStatus, TimelineEv
 from claims.rules import assess, load_config
 
 _SEVERITY = list(ClaimStatus)
-# Automatic follow-ups are not here: the claim agent sends those.
+# Automatic follow-ups are not here: the claim agents send those, through `each_day`.
 _ALERTS = {ActionKind.ALERT_HANDLER, ActionKind.ALERT_MANAGER}
 
 
@@ -45,11 +46,15 @@ class Simulator:
     def assess(self, claim: Claim) -> Assessment:
         return assess(claim, self.now, self.config, auto_send_enabled=self._team.auto_send_enabled)
 
-    def advance(self, days: int) -> list[Change]:
-        """Move one day at a time, so each alert is recorded on the day it happened."""
+    def advance(self, days: int, each_day: Callable[[], None] = lambda: None) -> list[Change]:
+        """Move one day at a time, so each alert is recorded on the day it happened.
+
+        `each_day` runs once the new day is saved. The agents use it to send that day's follow-ups.
+        """
         changes = []
         for _ in range(days):
             changes += self._update(self._simulation.evolve(now=self.now + timedelta(days=1)))
+            each_day()
         return changes
 
     def change_limits(self, limits: Limits) -> list[Change]:

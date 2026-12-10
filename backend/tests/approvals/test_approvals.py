@@ -14,7 +14,7 @@ from claims.approvals import (
 )
 from claims.approvals.queues import open_move
 from claims.data import TEAM_ID
-from claims.models import Direction, DraftStatus, EmailRoute, EmailType, TimelineKind, WaitingOn
+from claims.models import Direction, DraftStatus, EmailRoute, EmailType, Job, JobReason, TimelineKind, WaitingOn
 from claims.rules import MoveNotAllowed
 from claims.swarm.locks import InProcessClaimLock
 
@@ -244,8 +244,12 @@ def test_a_crash_while_sending_never_sends_twice(desk, monkeypatch):
     monkeypatch.setattr(SimulatedMailer, "send", crash_after_sending)
     with pytest.raises(ConnectionError):
         run(desk, "EML-90014", policy_number="PA-701480")
-    desk.send_unsent("CLM-2026-00040")
-    desk.send_unsent("CLM-2026-00040")
+    again = Job(
+        key="CLM-2026-00040:EML-90014", claim_id="CLM-2026-00040", team_id=TEAM_ID, reason=JobReason.NEW_EMAIL,
+        email_ids=("EML-90014",), created_at=desk.context.clock.now(),
+    )
+    desk.run(again)
+    desk.run(again)
     assert len(sent(desk, "CLM-2026-00040")) == 1
     events = [e for e in desk.context.store.get_claim("CLM-2026-00040").timeline if e.kind is TimelineKind.EMAIL_SENT]
     assert sum("receipt_for" in e.data and e.data["draft_id"].startswith("DRF:EML-90014") for e in events) == 1

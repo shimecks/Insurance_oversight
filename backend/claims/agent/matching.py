@@ -4,7 +4,7 @@ import re
 
 from claims.models import Email
 
-CLAIM_ID = re.compile(r"\bCLM-\d{4}-\d{5}\b", re.IGNORECASE)
+CLAIM_ID = re.compile(r"\bCLM-\d{4}-\d{5,}\b", re.IGNORECASE)
 
 
 def find_claim_id(email: Email) -> str | None:

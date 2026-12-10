@@ -2,6 +2,8 @@
 
 import json
 import os
+from contextvars import ContextVar
+from dataclasses import dataclass
 from typing import Any, Protocol
 
 from dotenv import find_dotenv, load_dotenv
@@ -10,9 +12,25 @@ from langchain_core.language_models import BaseChatModel
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel
 
-DEFAULT_MODEL = "claude-opus-5-5"
+DEFAULT_MODEL = "openai/gpt-6-luna"
 OPENROUTER_URL = "https://openrouter.ai/api/v1"
 TIMEOUT_SECONDS = 90
+
+
+@dataclass
+class Usage:
+    """What one agent's LLM calls used."""
+
+    tokens: int = 0
+    cost_usd: float = 0  # 0 when the provider doesn't report it. OpenRouter does.
+
+
+_usage: ContextVar[Usage | None] = ContextVar("llm_usage", default=None)
+
+
+def count_usage(usage: Usage) -> None:
+    """Add every later LLM call in this context to `usage`."""
+    _usage.set(usage)
 
 
 class Llm(Protocol):
@@ -26,16 +44,30 @@ class ChatLlm:
     def ask[T: BaseModel](self, schema: type[T], instructions: str, facts: dict[str, Any]) -> T:
         # Facts are sent as JSON, so text inside an email can't pose as part of the instructions.
         messages = [("system", instructions), ("human", json.dumps(facts, ensure_ascii=False, default=str))]
-        answer = self._model.with_structured_output(schema, method="json_schema").invoke(messages)
-        if answer is None:
+        answer = self._model.with_structured_output(schema, method="json_schema", include_raw=True).invoke(messages)
+        _add_usage(answer["raw"])
+        if answer["parsing_error"]:
+            raise answer["parsing_error"]
+        if answer["parsed"] is None:
             raise RuntimeError(f"The LLM gave no {schema.__name__}")
-        return answer
+        return answer["parsed"]
+
+
+def _add_usage(message: Any) -> None:
+    if (usage := _usage.get()) is None:
+        return
+    usage.tokens += (message.usage_metadata or {}).get("total_tokens", 0)
+    usage.cost_usd += (message.response_metadata.get("token_usage") or {}).get("cost") or 0
+
+
+def model_name() -> str:
+    load_dotenv(find_dotenv())
+    return os.environ.get("Model") or os.environ.get("MODEL") or DEFAULT_MODEL
 
 
 def default_llm() -> ChatLlm:
-    """Uses `Model` from .env: a Claude name such as claude-opus-5-5, or an OpenRouter name such as openai/gpt-5-mini."""
-    load_dotenv(find_dotenv())
-    name = os.environ.get("Model") or os.environ.get("MODEL") or DEFAULT_MODEL
+    """Uses `Model` from .env: an OpenRouter name such as openai/gpt-6-luna, or a Claude name such as claude-opus-5-5."""
+    name = model_name()
     if "/" in name:
         return ChatLlm(ChatOpenAI(
             model=name, base_url=OPENROUTER_URL, api_key=os.environ["OPENROUTER_API_KEY"], timeout=TIMEOUT_SECONDS,
