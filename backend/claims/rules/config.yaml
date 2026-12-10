@@ -1,0 +1,65 @@
+# Placeholders, not regulatory advice. The client must check every limit against
+# state claim-handling rules before the pilot.
+
+timezone: America/New_York  # decides when a business day or deadline day starts and ends
+
+# Every stage except appeal_filing, which has only a calendar-day deadline.
+stage_limits_business_days:
+  submitted: 3
+  acknowledged: 3
+  coverage: 3
+  documents: 5
+  investigation: 7
+  damage: 10
+  evaluation: 10
+  decision: 14
+  appeal_resolution: 14
+  final: 14
+
+due_soon_fraction: 0.75
+manager_alert_business_days: 2
+max_automatic_follow_ups: 3
+
+appeal_filing_days: 60
+appeal_resolution_days: 60
+appeal_warning_days: [14, 5]
+
+# From the NAIC model regulation: decide or explain the delay, then keep the claimant updated.
+decision_notice_days: 21
+delay_notice_repeat_days: 45
+decision_notice_warning_days: [5]
+
+minimum_move_confidence: 0.85
+minimum_extraction_confidence: 0.90
+
+# Only these templates can send without approval.
+automatic_templates:
+  receipt: [receipt]
+  document_reminder: [document_reminder]
+  follow_up: [follow_up]
+
+# US federal holidays, on the day they are observed.
+holidays:
+  - 2026-01-01
+  - 2026-01-19
+  - 2026-02-16
+  - 2026-05-25
+  - 2026-06-19
+  - 2026-07-03
+  - 2026-09-07
+  - 2026-10-12
+  - 2026-11-11
+  - 2026-11-26
+  - 2026-12-25
+  - 2027-01-01
+  - 2027-01-18
+  - 2027-02-15
+  - 2027-05-31
+  - 2027-06-18
+  - 2027-07-05
+  - 2027-09-06
+  - 2027-10-11
+  - 2027-11-11
+  - 2027-11-25
+  - 2027-12-24
+  - 2027-12-31
