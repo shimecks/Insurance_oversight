@@ -11,12 +11,13 @@ dependencies = [
     "pydantic>=2",
     "python-dotenv",
     "pyyaml",
+    "sqlalchemy",
     "tzdata",  # Windows has no time zone database of its own
     "uvicorn",
 ]
 
 [dependency-groups]
-dev = ["httpx", "pytest"]
+dev = ["httpx", "jsonschema", "pytest"]
 
 [build-system]
 requires = ["hatchling"]
