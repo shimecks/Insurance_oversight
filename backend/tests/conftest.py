@@ -5,7 +5,16 @@ from langchain_core.embeddings import DeterministicFakeEmbedding
 from langchain_core.vectorstores import InMemoryVectorStore
 
 from claims.agent import AgentContext, tracing
-from claims.agent.steps import EmailFacts, Reply, StageProposal
+from claims.agent.steps import (
+    AmountSuggestion,
+    CoverageSuggestion,
+    EmailFacts,
+    Letter,
+    LiabilitySuggestion,
+    NewClaimFacts,
+    Reply,
+    StageProposal,
+)
 from claims.data import ClaimStore, load_dataset
 from claims.knowledge.chunks import load_chunks
 from claims.rules import SimulatedClock, load_config
@@ -18,6 +27,14 @@ READING = {
 }
 
 
+NO_NOTES = {"notes_for_handler": []}
+SUGGESTIONS = {
+    CoverageSuggestion: {"policy_active": None, "covered": True},
+    LiabilitySuggestion: {"finding": "Other driver at fault"},
+    AmountSuggestion: {"amount": 1500},
+}
+
+
 class FakeLlm:
     """Gives scripted answers and remembers what it was asked."""
 
@@ -25,6 +42,10 @@ class FakeLlm:
         self.readings: dict[str, dict] = {}  # by the email's text
         self.stage: dict = {"to_stage": None, "evidence": "Nothing new.", "confidence": 0.9}
         self.reply: dict = {"type": "other", "body": "Dear claimant, a written reply."}
+        self.letter: dict = {"body": "Dear claimant, our decision."}
+        self.new_claim: dict = {
+            "name": None, "policy_number": None, "vin": None, "loss_date": None, "circumstances": [],
+        }
         self.asked: list[tuple[type, dict]] = []
         self.failures = 0
 
@@ -35,7 +56,12 @@ class FakeLlm:
             raise TimeoutError("The provider timed out")
         if schema is EmailFacts:
             return EmailFacts(**READING | self.readings.get(facts["new_email"]["body"], {}))
-        return schema(**{StageProposal: self.stage, Reply: self.reply}[schema])
+        if schema in SUGGESTIONS:
+            return schema(**{"evidence": ["The claim form."], "check_first": []} | SUGGESTIONS[schema])
+        if schema is NewClaimFacts:
+            return NewClaimFacts(**self.new_claim)
+        answer = {StageProposal: self.stage, Reply: NO_NOTES | self.reply, Letter: NO_NOTES | self.letter}
+        return schema(**answer[schema])
 
     def times(self, schema) -> int:
         return sum(asked is schema for asked, _ in self.asked)

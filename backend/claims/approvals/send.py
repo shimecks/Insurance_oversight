@@ -3,7 +3,9 @@
 from datetime import datetime
 from typing import Protocol
 
-from claims.agent.workflow import AGENT, AgentContext, drafted_key, record
+from claims.agent.notes import find_notes
+from claims.agent.stage_work import claimant
+from claims.agent.workflow import AGENT, PENDING_DRAFTS, AgentContext, drafted_key, record
 from claims.data import ClaimDetail, ClaimStore
 from claims.models import (
     Claim,
@@ -15,19 +17,24 @@ from claims.models import (
     EmailReading,
     EmailRoute,
     EmailType,
+    MoveProposal,
     Stage,
     TimelineKind,
     WaitingOn,
 )
-from claims.rules import document_reminder_sent, follow_up_sent, handler_acted, route_email
+from claims.rules import (
+    close_claim,
+    document_reminder_sent,
+    follow_up_sent,
+    handler_acted,
+    letter_due,
+    move_claim,
+    review_move,
+    route_email,
+)
 
 CLAIMS_ADDRESS = "claims@insurer.example"
 STRICTNESS = [EmailRoute.SEND, EmailRoute.HANDLER, EmailRoute.HANDLER_THEN_MANAGER]
-LETTERS = {
-    EmailType.APPROVAL: Decision.APPROVED,
-    EmailType.DENIAL: Decision.DENIED,
-    EmailType.PARTIAL_APPROVAL: Decision.PARTIALLY_APPROVED,
-}
 
 
 class Mailer(Protocol):
@@ -76,6 +83,10 @@ def send_draft(context: AgentContext, mailer: Mailer, draft_id: str) -> EmailDra
         draft = draft.evolve(status=DraftStatus.OUTDATED)
         store.save_draft(draft)
         return draft
+    if draft.handler_approved_by and find_notes(draft.body):  # checked when it was approved, so this is a last guard
+        draft = draft.evolve(status=DraftStatus.AWAITING_HANDLER, handler_approved_by=None, manager_approved_by=None)
+        store.save_draft(draft)
+        return draft
     if not is_approved(draft, route):
         waiting = DraftStatus.AWAITING_MANAGER if draft.handler_approved_by else DraftStatus.AWAITING_HANDLER
         draft = draft.evolve(status=waiting, route=route)
@@ -118,6 +129,7 @@ def send_draft(context: AgentContext, mailer: Mailer, draft_id: str) -> EmailDra
         context, detail.claim, sent_key(draft), now, TimelineKind.EMAIL_SENT, actor, draft.subject,
         changed=_after_sending(context, detail, draft, now), draft=sent, data=data,
     )
+    _move_on(context, draft, actor, now)
     draft = store.get_draft(draft_id)
     if draft.status is DraftStatus.APPROVED:  # the same follow-up was already recorded, under another draft
         draft = draft.evolve(status=DraftStatus.OUTDATED)
@@ -144,13 +156,48 @@ def _after_sending(context: AgentContext, detail: ClaimDetail, draft: EmailDraft
     chosen = [e.data.get("waiting_on") for e in detail.timeline if e.data.get("draft_id") == draft.draft_id]
     chosen = next((WaitingOn(party) for party in reversed(chosen) if party), None)
     claim = handler_acted(claim, now, chosen or (WaitingOn.CLAIMANT if asks_for_documents else None))
-    # The appeal window starts here, so the letter must match the decision on the claim.
-    if draft.type in LETTERS and claim.decision is LETTERS[draft.type]:
-        if claim.stage is Stage.FINAL and not claim.final_letter_sent_at:
-            return claim.evolve(final_letter_sent_at=now)
-        if not claim.decision_letter_sent_at:
-            return claim.evolve(decision_letter_sent_at=now)
+    # The appeal window starts here, so only the official letter counts, and it must match the decision on the claim.
+    if draft.is_letter and draft.type is letter_due(claim):
+        return claim.evolve(**{"final_letter_sent_at" if claim.stage is Stage.FINAL else "decision_letter_sent_at": now})
+    first_reply = claim.stage is Stage.ACKNOWLEDGED and not claim.acknowledged_at
+    if first_reply and (contact := claimant(claim)) and contact.email.casefold() == draft.to_address.casefold():
+        return claim.evolve(acknowledged_at=now)
     return claim
+
+
+def _move_on(context: AgentContext, draft: EmailDraft, actor: str, now: datetime) -> None:
+    """Sending the acknowledgement or a letter can finish a stage."""
+    if draft.handler_approved_by is None:
+        return
+    detail = context.store.get_claim(draft.claim_id)
+    claim = detail.claim
+    if claim.stage is Stage.FINAL:
+        others = [d for d in context.store.list_drafts(claim.claim_id) if d.status in PENDING_DRAFTS]
+        if claim.final_letter_sent_at and not claim.closed_at and not others:  # nobody is left without an answer
+            record(
+                context, claim, f"{claim.claim_id}:closed", now, TimelineKind.CLOSED, actor,
+                "Claim closed, because the final letter was sent", changed=close_claim(claim, now), data={},
+            )
+        return
+    if claim.stage is Stage.ACKNOWLEDGED:
+        to_stage, why, waiting_on = Stage.COVERAGE, "A handler is assigned and the claim was acknowledged.", WaitingOn.HANDLER
+    elif claim.stage is Stage.DECISION and draft.is_letter and claim.decision is Decision.APPROVED:
+        to_stage, why, waiting_on = Stage.FINAL, "The claim was approved and the letter was sent.", WaitingOn.HANDLER
+    elif claim.stage is Stage.DECISION and draft.is_letter:
+        to_stage, why, waiting_on = Stage.APPEAL_FILING, "The decision letter was sent.", WaitingOn.CLAIMANT
+    else:
+        return
+    proposal = MoveProposal(to_stage=to_stage, evidence=why, confidence=1)
+    if review_move(claim, proposal, detail.documents, now, context.config).problems:
+        return
+    moved = move_claim(
+        claim, proposal, detail.documents, now, context.config, confirmed_by=claim.decision_confirmed_by,
+        waiting_on=waiting_on,
+    )
+    record(
+        context, claim, f"{draft.draft_id}:stage", now, TimelineKind.STAGE_MOVED, actor, f"Moved to {to_stage.label}",
+        changed=moved, data={"from": claim.stage.value, "to": to_stage.value, "evidence": why},
+    )
 
 
 def _reading(detail: ClaimDetail, draft: EmailDraft) -> EmailReading | None:

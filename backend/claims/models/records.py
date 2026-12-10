@@ -68,6 +68,8 @@ class EmailDraft(Model):
     to_address: str
     subject: str
     body: str
+    handler_notes: tuple[str, ...] = ()  # the agent's notes to the handler. Never part of the email.
+    is_letter: bool = False  # the official decision or final letter, which sets the claim's letter dates
     template_id: str | None = None  # None when the text was written freely
     reply_to_email_id: str | None = None
     route: EmailRoute

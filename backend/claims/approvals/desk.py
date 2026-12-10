@@ -1,10 +1,9 @@
 """Runs claim agents and takes people's decisions. The API and the swarm call this."""
 
 import sqlite3
-from collections.abc import Iterator
-from contextlib import contextmanager
 from enum import EnumType
 from pathlib import Path
+from uuid import uuid4
 
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.checkpoint.sqlite import SqliteSaver
@@ -12,20 +11,24 @@ from langgraph.types import Command
 
 from claims import models
 from claims.agent.memory import NewItem, SettledItem
+from claims.agent.notes import find_notes
+from claims.agent.stage_work import documents_complete
 from claims.agent.steps import EmailFacts, Reply, StageProposal
 from claims.agent.tracing import trace_run
-from claims.agent.workflow import RunState, drafted_key, record
+from claims.agent.workflow import PENDING_DRAFTS, RunState, drafted_key, make_draft, record
+from claims.approvals.base import ClaimBusy, NotAllowed
+from claims.approvals.casework import Casework, unanswered_emails
 from claims.approvals.queues import open_move
 from claims.approvals.send import send_draft
 from claims.approvals.workflow import DeskContext, Verdict, build_desk_graph
-from claims.data import ClaimDetail
-from claims.knowledge.checklist import check_documents
 from claims.models import (
     Claim,
     Document,
     DraftStatus,
     Email,
     EmailDraft,
+    EmailRoute,
+    EmailType,
     Job,
     JobReason,
     MoveProposal,
@@ -33,22 +36,12 @@ from claims.models import (
     Role,
     Stage,
     TimelineKind,
-    User,
     Verification,
     WaitingOn,
 )
-from claims.rules import move_claim
 from claims.rules.interfaces import ClaimLock
 
 SAVED_TYPES = [Job, Email, EmailFacts, NewItem, SettledItem, OpenItem, StageProposal, Reply]
-
-
-class NotAllowed(Exception):
-    """This person can't do this, or there is nothing left to decide. The message is safe to show."""
-
-
-class ClaimBusy(Exception):
-    """Another agent or person is changing the claim. Try again shortly."""
 
 
 def open_checkpointer(path: Path | str) -> SqliteSaver:
@@ -60,13 +53,11 @@ def open_checkpointer(path: Path | str) -> SqliteSaver:
     return saver
 
 
-class ClaimDesk:
+class ClaimDesk(Casework):
     def __init__(self, context: DeskContext, checkpointer: SqliteSaver, lock: ClaimLock):
-        self.context = context
-        self._store = context.store
+        super().__init__(context, lock)
         self._checkpointer = checkpointer
         self._graph = build_desk_graph(checkpointer)
-        self._lock = lock
 
     def run(self, job: Job) -> RunState:
         """Wake a claim's agent. Sends what it may, then finishes or pauses for approval. Safe to repeat."""
@@ -95,7 +86,7 @@ class ClaimDesk:
         with self._hold(found.claim_id):
             draft = self._store.get_draft(draft_id)
             detail = self._store.get_claim(draft.claim_id)
-            user = self._user(detail.claim, user_id)
+            user = self._user(detail.claim.team_id, user_id)
             if draft.status is DraftStatus.AWAITING_HANDLER:
                 self._check_handler(detail.claim, user)
             elif draft.status is DraftStatus.AWAITING_MANAGER:
@@ -105,8 +96,8 @@ class ClaimDesk:
                     raise NotAllowed("The manager can't edit a draft. Send it back to the handler with a note")
             else:
                 raise NotAllowed(f"This draft is already {draft.status}")
-            if approved and not (draft.body if body is None else body).strip():
-                raise NotAllowed("An email can't be empty")
+            if approved:
+                self._check_text(draft.body if body is None else body)
 
             verdict = Verdict(
                 user_id=user_id, approved=approved, note=note, subject=subject, body=body, waiting_on=waiting_on
@@ -115,11 +106,52 @@ class ClaimDesk:
             self._invoke(Command(resume=verdict.model_dump(mode="json")), draft.claim_id, run, "approval")
             return self._store.get_draft(draft_id)
 
+    def write_email(
+        self, claim_id: str, user_id: str, *, to_address: str, subject: str, body: str, waiting_on: WaitingOn | None = None
+    ) -> EmailDraft:
+        """The handler's own email. It follows the same approval rules, so some still go to the manager."""
+        with self._open(claim_id, user_id) as (detail, user):
+            claim = detail.claim
+            if not any(c.email.casefold() == to_address.strip().casefold() for c in claim.contacts):
+                raise NotAllowed("Pick someone who is on the claim")
+            self._check_text(body)
+            job = Job(
+                key=f"{claim_id}:{JobReason.HANDLER_EMAIL}:{uuid4().hex[:12]}", claim_id=claim_id, team_id=claim.team_id,
+                reason=JobReason.HANDLER_EMAIL, created_at=self._now,
+            )
+            draft = make_draft(
+                self.context, claim, job.key, EmailType.OTHER, to_address.strip(), subject.strip() or "Your claim", body.strip(),
+                template_id=None, reply_to=None, reading=None,
+            )
+            needs_manager = draft.route is EmailRoute.HANDLER_THEN_MANAGER
+            draft = draft.evolve(
+                handler_approved_by=user.user_id,
+                status=DraftStatus.AWAITING_MANAGER if needs_manager else DraftStatus.APPROVED,
+            )
+            covered = {
+                email_id
+                for d in self._store.list_drafts(claim_id) if d.status in PENDING_DRAFTS
+                for e in detail.timeline if e.key == drafted_key(d.draft_id)
+                for email_id in e.data["answers"]
+            }
+            data = {
+                "draft_id": draft.draft_id, "route": draft.route.value, "run": job.key,
+                "answers": [e.email_id for e in unanswered_emails(detail, draft.to_address, covered)],
+            }
+            if waiting_on:
+                data["waiting_on"] = waiting_on.value
+            record(
+                self.context, claim, drafted_key(draft.draft_id), self._now, TimelineKind.NOTE, user.user_id,
+                f"Wrote an email: {draft.subject}", draft=draft, data=data,
+            )
+            self._invoke({"job": job, "draft_ids": [draft.draft_id]}, claim_id, job.key, job.reason.value)
+            return self._store.get_draft(draft.draft_id)
+
     def decide_move(self, claim_id: str, proposal_key: str, user_id: str, *, approved: bool) -> Claim:
         """Confirm or decline a stage move the agent proposed. The rules are checked again, so this can fail."""
         with self._hold(claim_id):
             detail = self._detail(claim_id)
-            self._check_handler(detail.claim, self._user(detail.claim, user_id))
+            self._check_handler(detail.claim, self._user(detail.claim.team_id, user_id))
             move = open_move(detail)
             if move is None or move.proposal_key != proposal_key:
                 raise NotAllowed("This move is no longer waiting for a decision")
@@ -140,7 +172,7 @@ class ClaimDesk:
         """Verify or reject a document. Verifying the last one a claim needs moves it out of stage 4."""
         with self._hold(claim_id):
             detail = self._detail(claim_id)
-            self._check_handler(detail.claim, self._user(detail.claim, user_id))
+            self._check_handler(detail.claim, self._user(detail.claim.team_id, user_id))
             document = next((d for d in detail.documents if d.document_id == document_id), None)
             if document is None:
                 raise NotAllowed("There is no such document on this claim")
@@ -157,7 +189,7 @@ class ClaimDesk:
             self._store.save_document(document)
             now, claim = self.context.clock.now(), detail.claim
             detail = self._detail(claim_id)
-            complete = self._documents_complete(detail)
+            complete = documents_complete(detail.claim, detail.documents)
             if complete and not claim.proof_of_loss_completed_at:
                 claim = claim.evolve(proof_of_loss_completed_at=now)
             record(
@@ -183,56 +215,21 @@ class ClaimDesk:
     def _is_finished(self, job: Job) -> bool:
         if job.reason is JobReason.NEW_EMAIL:
             return not self._store.get_new_emails(job.email_ids)
-        drafts = {d.draft_id for d in self._store.list_drafts(job.claim_id)}
+        drafts = {d.draft_id for d in self._store.list_drafts(job.claim_id)} | {None}  # some jobs write no email
         timeline = self._detail(job.claim_id).timeline
-        return any(e.data.get("run") == job.key and e.data["draft_id"] in drafts for e in timeline)
+        return any(e.data.get("run") == job.key and e.data.get("draft_id") in drafts for e in timeline)
+
+    @staticmethod
+    def _check_text(body: str) -> None:
+        if not body.strip():
+            raise NotAllowed("An email can't be empty")
+        if notes := find_notes(body):
+            raise NotAllowed(f"Take out the text in square brackets first: {notes[0]}")
 
     def _invoke(self, value: dict | Command, claim_id: str, thread_id: str, reason: str) -> RunState:
         with trace_run(claim_id, thread_id, reason) as config:
             config |= {"configurable": {"thread_id": thread_id}}
             return self._graph.invoke(value, config, context=self.context)
-
-    @contextmanager
-    def _hold(self, claim_id: str) -> Iterator[None]:
-        with self._lock.hold(claim_id) as locked:
-            if not locked:
-                raise ClaimBusy(f"{claim_id} is being worked on")
-            yield
-
-    def _detail(self, claim_id: str) -> ClaimDetail:
-        if detail := self._store.get_claim(claim_id):
-            return detail
-        raise NotAllowed("There is no such claim")
-
-    def _user(self, claim: Claim, user_id: str) -> User:
-        user = next((u for u in self._store.list_users(claim.team_id) if u.user_id == user_id), None)
-        if user is None:
-            raise NotAllowed("This person is not on the claim's team")
-        return user
-
-    @staticmethod
-    def _check_handler(claim: Claim, user: User) -> None:
-        """Any handler on the team may act on a claim nobody has yet."""
-        if user.role is not Role.HANDLER or claim.handler_id not in (user.user_id, None):
-            raise NotAllowed("Only the claim's handler can decide this")
-
-    @staticmethod
-    def _documents_complete(detail: ClaimDetail) -> bool:
-        status = check_documents(
-            detail.claim.circumstances, [{"type": d.type, "verification": d.verification} for d in detail.documents]
-        )
-        return not (status["missing"] or status["pending"] or status["rejected"])
-
-    def _move(self, detail: ClaimDetail, proposal: MoveProposal, user_id: str, key: str, data: dict) -> None:
-        now = self.context.clock.now()
-        moved = move_claim(
-            detail.claim, proposal, detail.documents, now, self.context.config, confirmed_by=user_id
-        )
-        record(
-            self.context, detail.claim, key, now, TimelineKind.STAGE_MOVED, user_id,
-            f"Moved to {proposal.to_stage.label}", changed=moved,
-            data=data | {"from": detail.claim.stage.value, "to": proposal.to_stage.value, "evidence": proposal.evidence},
-        )
 
 
 def _saved_types() -> list[type]:

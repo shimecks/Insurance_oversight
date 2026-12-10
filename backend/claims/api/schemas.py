@@ -2,17 +2,22 @@
 
 from datetime import date
 
-from typing import Literal
+from decimal import Decimal
+from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, Field, PositiveInt
 
 from claims.approvals.queues import DraftToApprove
+from claims.approvals.steps import ClaimStep
 from claims.models import (
+    AppealOutcome,
     Circumstance,
     ClaimStatus,
     Contact,
     Deadline,
+    Decision,
     Direction,
+    DraftStatus,
     EmailType,
     OpenItem,
     SensitiveTopic,
@@ -68,6 +73,22 @@ class TimelineEntry(BaseModel):
     summary: str
 
 
+type AgentState = Literal["idle", "working", "failed"]
+
+
+class Findings(BaseModel):
+    """What people have recorded so far. None means not recorded yet."""
+
+    policy_active_on_loss_date: bool | None
+    coverage_confirmed: bool | None
+    liability_finding: str | None
+    recommended_amount: float | None  # internal
+    decision: Decision | None
+    decision_reason: str | None
+    approved_amount: float | None
+    appeal_outcome: AppealOutcome | None
+
+
 class ClaimDetail(BaseModel):
     card: ClaimCard
     closed_at: AwareDatetime | None
@@ -81,6 +102,11 @@ class ClaimDetail(BaseModel):
     open_items: list[OpenItem]  # promises and questions nobody has settled, oldest first
     documents: list[DocumentLine]
     timeline: list[TimelineEntry]  # newest first
+    findings: Findings
+    step: ClaimStep | None  # what the claim needs to leave its stage. None once it is closed.
+    pending: list[DraftToApprove]  # emails waiting for approval
+    agent: AgentState
+    agent_error: str | None
 
 
 class Pipeline(BaseModel):
@@ -213,9 +239,6 @@ class SentEmail(BaseModel):
 # Demo mailbox: play the claimant, and see what the agent does
 
 
-type AgentState = Literal["idle", "working", "failed"]
-
-
 class MailboxEntry(BaseModel):
     """One claimant in the list."""
 
@@ -267,6 +290,137 @@ class Conversation(BaseModel):
 class NewMessage(BaseModel):
     subject: str = Field(default="", max_length=200)
     body: str = Field(min_length=1, max_length=10_000)
+    documents: list[str] = Field(default=[], max_length=20)  # types of sample document to attach
+
+
+# Moving a claim on. Each action needs the right person, and the rules are checked again.
+
+
+class NewClaimForm(BaseModel):
+    user_id: str
+    name: str = Field(min_length=1, max_length=200)
+    policy_number: str | None = Field(default=None, max_length=50)
+    vin: str | None = Field(default=None, max_length=50)
+    loss_date: date | None = None
+    circumstances: list[Circumstance] = []
+
+
+class NewClaimGuess(BaseModel):
+    """What the agent read in an email, to fill in the form."""
+
+    name: str | None
+    policy_number: str | None
+    vin: str | None
+    loss_date: date | None
+    circumstances: list[Circumstance]
+
+
+class OpenedClaim(BaseModel):
+    claim_id: str
+
+
+Reason = Annotated[str | None, Field(max_length=4000)]
+Dollars = Annotated[Decimal, Field(ge=0, max_digits=10, decimal_places=2)]
+
+
+class Assign(BaseModel):
+    action: Literal["assign"]
+    handler_id: str
+
+
+class RecordDetails(BaseModel):
+    action: Literal["details"]
+    policy_number: str | None = Field(default=None, max_length=50)
+    loss_date: date | None = None
+
+
+class RecordCoverage(BaseModel):
+    action: Literal["coverage"]
+    policy_active: bool
+    covered: bool
+    reason: Reason = None
+
+
+class RecordLiability(BaseModel):
+    action: Literal["liability"]
+    finding: str = Field(max_length=2000)
+
+
+class RecordAmount(BaseModel):
+    action: Literal["amount"]
+    amount: Dollars
+
+
+class RecordDecision(BaseModel):
+    action: Literal["decision"]
+    decision: Decision
+    reason: Reason = None
+    amount: Dollars | None = None
+
+
+class RecordLetterFacts(BaseModel):
+    action: Literal["letter_facts"]
+    reason: Reason = None
+    amount: Dollars | None = None
+
+
+class RecommendAppeal(BaseModel):
+    action: Literal["appeal"]
+    outcome: AppealOutcome
+    reason: str = Field(max_length=4000)
+    amount: Dollars | None = None
+
+
+class DecideAppeal(BaseModel):
+    action: Literal["appeal_decision"]
+    recommendation_key: str
+    approved: bool
+    note: Reason = None
+
+
+class MoveStage(BaseModel):
+    action: Literal["move"]
+    to_stage: Stage
+    reason: Reason = None
+
+
+class CloseClaim(BaseModel):
+    action: Literal["close"]
+
+
+class LogNote(BaseModel):
+    action: Literal["note"]
+    text: str = Field(max_length=4000)
+    is_call: bool = False
+    waiting_on: WaitingOn | None = None
+
+
+class WriteEmail(BaseModel):
+    action: Literal["email"]
+    to_address: str = Field(max_length=254)
+    subject: str = Field(default="", max_length=300)
+    body: str = Field(max_length=20_000)
+    waiting_on: WaitingOn | None = None
+
+
+type ClaimAction = Annotated[
+    Assign | RecordDetails | RecordCoverage | RecordLiability | RecordAmount | RecordDecision | RecordLetterFacts
+    | RecommendAppeal | DecideAppeal | MoveStage | CloseClaim | LogNote | WriteEmail,
+    Field(discriminator="action"),
+]
+
+
+class ActionRequest(BaseModel):
+    user_id: str
+    do: ClaimAction
+
+
+class ActionResult(BaseModel):
+    """Where the claim stands after the action."""
+
+    stage: StageInfo
+    closed: bool
+    email: DraftStatus | None = None  # for an email the handler wrote
 
 
 # Swarm
@@ -281,3 +435,25 @@ class SwarmView(BaseModel):
 
 class StartSwarm(BaseModel):
     max_concurrency: int = Field(ge=1, le=MAX_CONCURRENCY)
+
+
+class RunEmail(BaseModel):
+    """An email in a run's review, either way."""
+
+    email_id: str
+    subject: str
+    body: str
+    sent_at: AwareDatetime
+
+
+class ReviewItem(BaseModel):
+    """What the latest run did on one claim."""
+
+    claim_id: str
+    policyholder_name: str
+    stage: StageInfo
+    handler: Person | None
+    error: str | None
+    received: list[RunEmail]  # what the run read, oldest first
+    sent: list[RunEmail]  # what answered it
+    pending: list[DraftToApprove]

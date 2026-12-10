@@ -1,5 +1,6 @@
 """The dashboard's API. Run it from `backend/` with `python -m uvicorn claims.api.app:app`."""
 
+import logging
 from collections import Counter, defaultdict
 from functools import cache
 from pathlib import Path
@@ -13,8 +14,13 @@ from fastapi.responses import JSONResponse
 
 from claims.agent.activity import ActivityUnavailable, ClaimActivity, get_activity
 from claims.agent.llm import model_name
+from claims.agent.matching import find_claim_id
+from claims.agent.workflow import PENDING_DRAFTS
+from claims.api.casework import do_action
 from claims.api.mailbox import conversation, mailbox_entry, next_subject
 from claims.api.schemas import (
+    ActionRequest,
+    ActionResult,
     AdvanceRequest,
     AutoSend,
     ClaimDetail,
@@ -27,10 +33,15 @@ from claims.api.schemas import (
     Limits,
     MailboxEntry,
     MoveDecision,
+    NewClaimForm,
+    NewClaimGuess,
     NewEmail,
     NewMessage,
+    OpenedClaim,
     Person,
     Pipeline,
+    ReviewItem,
+    RunEmail,
     SentEmail,
     SimulatorState,
     SimulatorUpdate,
@@ -39,15 +50,19 @@ from claims.api.schemas import (
     TeamInfo,
 )
 from claims.api.simulator import NoData, Simulator
-from claims.approvals import ClaimBusy, NotAllowed, Queue, read_queue
+from claims.approvals import ClaimBusy, NotAllowed, Queue, next_step, read_queue
+from claims.approvals.queues import draft_to_approve
 from claims.api.views import claim_card, claim_detail, stage_info
 from claims.data import TEAM_ID, ClaimStore, load_dataset
+from claims.data.documents import demo_document
 from claims.data.replay import CLAIMS_ADDRESS
 from claims.data.store import DEFAULT_PATH
-from claims.models import Claim, ClaimStatus, Direction, Document, Email, EmailDraft, Stage, TimelineKind
+from claims.knowledge.checklist import load_requirements
+from claims.models import Claim, ClaimStatus, Direction, Document, DraftStatus, Email, EmailDraft, Stage, TimelineKind
 from claims.rules import MoveNotAllowed, business_days_between
 from claims.swarm.service import Swarm
 
+log = logging.getLogger(__name__)
 app = FastAPI(title="Claims oversight")
 _changing = Lock()  # two clock changes at once could skip or repeat a day
 
@@ -112,15 +127,35 @@ def read_pipeline(store: Store, simulator: CurrentSimulator) -> Pipeline:
 
 
 @app.get("/claims/{claim_id}")
-def read_claim(claim_id: str, store: Store, simulator: CurrentSimulator) -> ClaimDetail:
+def read_claim(claim_id: str, store: Store, simulator: CurrentSimulator, swarm: CurrentSwarm) -> ClaimDetail:
     found = store.get_claim(claim_id)
     if found is None or found.claim.team_id != TEAM_ID:
         raise HTTPException(404, "No such claim")
     users = {user.user_id: user for user in store.list_users(TEAM_ID)}
     assessment = simulator.assess(found.claim)
     return claim_detail(
-        found.claim, assessment, users, found.documents, found.timeline, found.brief, store.list_items(claim_id)
+        found.claim, assessment, users, found.documents, found.timeline, found.brief, store.list_items(claim_id),
+        next_step(swarm.desk.context, found),
+        [draft_to_approve(found, d) for d in store.list_drafts(claim_id) if d.status in PENDING_DRAFTS],
+        swarm.claim_work(claim_id),
     )
+
+
+@app.post("/claims/{claim_id}/actions")
+def act_on_claim(claim_id: str, request: ActionRequest, store: Store, swarm: CurrentSwarm) -> ActionResult:
+    """Anything a person records on a claim. The agent then does what the new stage calls for, in the background."""
+    email = do_action(swarm.desk, claim_id, request.user_id, request.do)
+    swarm.continue_claim(claim_id)
+    claim = store.get_claim(claim_id).claim
+    return ActionResult(stage=stage_info(claim.stage), closed=claim.closed_at is not None, email=email)
+
+
+@app.post("/claims/{claim_id}/agent", status_code=202)
+def ask_agent(claim_id: str, store: Store, swarm: CurrentSwarm) -> None:
+    """Do the stage's work again: a new suggestion, letter or acknowledgement."""
+    _open_claim(store, claim_id)
+    if not swarm.continue_claim(claim_id, again=True):
+        raise HTTPException(409, "There is nothing for the agent to do on this claim now")
 
 
 @app.get("/claims/{claim_id}/activity")
@@ -258,34 +293,41 @@ def switch_auto_send(request: AutoSend, store: Store) -> TeamInfo:
 
 
 @app.get("/queue")
-def read_waiting(user_id: str, store: Store) -> Queue:
+def read_waiting(user_id: str, store: Store, swarm: CurrentSwarm) -> Queue:
     """Everything waiting for this handler or manager."""
     user = next((u for u in store.list_users(TEAM_ID) if u.user_id == user_id), None)
     if user is None:
         raise HTTPException(404, "No such person on the team")
-    return read_queue(store, user)
+    return read_queue(swarm.desk.context, user)
 
 
 @app.post("/drafts/{draft_id}/decision")
 def decide_draft(draft_id: str, decision: DraftDecision, swarm: CurrentSwarm) -> EmailDraft:
-    return swarm.desk.decide(
+    draft = swarm.desk.decide(
         draft_id, decision.user_id, approved=decision.approved, note=decision.note, subject=decision.subject,
         body=decision.body, waiting_on=decision.waiting_on,
     )
+    if draft.status is DraftStatus.SENT:  # sending it may have finished a stage
+        swarm.continue_claim(draft.claim_id)
+    return draft
 
 
 @app.post("/claims/{claim_id}/move")
 def decide_move(claim_id: str, decision: MoveDecision, swarm: CurrentSwarm) -> Claim:
-    return swarm.desk.decide_move(claim_id, decision.proposal_key, decision.user_id, approved=decision.approved)
+    claim = swarm.desk.decide_move(claim_id, decision.proposal_key, decision.user_id, approved=decision.approved)
+    swarm.continue_claim(claim_id)
+    return claim
 
 
 @app.post("/claims/{claim_id}/documents/{document_id}")
 def decide_document(
     claim_id: str, document_id: str, decision: DocumentDecision, swarm: CurrentSwarm
 ) -> Document:
-    return swarm.desk.decide_document(
+    document = swarm.desk.decide_document(
         claim_id, document_id, decision.user_id, verified=decision.verified, reason=decision.reason
     )
+    swarm.continue_claim(claim_id)
+    return document
 
 
 @app.get("/unmatched")
@@ -305,6 +347,27 @@ def file_email(email_id: str, request: FileEmail, store: Store, swarm: CurrentSw
     except ValueError as error:
         raise HTTPException(409, "This email already has a claim") from error
     swarm.wake_claim(request.claim_id)
+
+
+@app.post("/unmatched/{email_id}/read")
+def read_unmatched_email(email_id: str, store: Store, swarm: CurrentSwarm) -> NewClaimGuess:
+    """What the agent thinks a new claim from this email should say. Changes nothing."""
+    email = next((e for e in store.list_unmatched_emails() if e.email_id == email_id), None)
+    if email is None:
+        raise HTTPException(404, "No such email")
+    try:
+        return NewClaimGuess(**swarm.read_new_claim(email).model_dump())
+    except Exception as error:
+        log.exception("The agent could not read %s", email_id)
+        raise HTTPException(502, "The agent couldn't read this email. Fill in the details yourself") from error
+
+
+@app.post("/unmatched/{email_id}/claim", status_code=201)
+def open_claim(email_id: str, form: NewClaimForm, swarm: CurrentSwarm) -> OpenedClaim:
+    """Open a claim from the email, and let its agent read it."""
+    claim = swarm.desk.open_claim(email_id, team_id=TEAM_ID, **form.model_dump())
+    swarm.wake_claim(claim.claim_id)
+    return OpenedClaim(claim_id=claim.claim_id)
 
 
 @app.get("/sent")
@@ -343,6 +406,20 @@ def read_mailbox(store: Store, swarm: CurrentSwarm) -> list[MailboxEntry]:
     return sorted(entries, key=lambda e: (e.last_at is not None, e.last_at), reverse=True)
 
 
+@app.post("/mailbox", status_code=201)
+def write_as_someone_new(new: NewEmail, store: Store, simulator: CurrentSimulator) -> InboxEmail:
+    """Send an email as a person who has no claim. It goes straight to the emails a person has to sort."""
+    email_id = f"EML-{uuid4().hex[:12]}"
+    email = Email(
+        email_id=email_id, claim_id=None, thread_id=email_id, direction=Direction.INBOUND, from_address=new.from_address,
+        to_address=CLAIMS_ADDRESS, subject=new.subject, body=new.body, sent_at=simulator.now,
+    )
+    if find_claim_id(email):
+        raise HTTPException(409, "This email names a claim. Open that claimant's mailbox to write it")
+    store.add_email(email, is_new=False)
+    return InboxEmail.model_validate(email, from_attributes=True)
+
+
 @app.get("/mailbox/{claim_id}")
 def read_conversation(claim_id: str, store: Store, swarm: CurrentSwarm) -> Conversation:
     _open_claim(store, claim_id)
@@ -362,11 +439,21 @@ def send_as_claimant(
     if found is None:
         raise HTTPException(404, "This claim has no claimant to write as")
     email_id = f"EML-{uuid4().hex[:12]}"
+    if unknown := set(new.documents) - set(load_requirements()["documents"]) - {"appraisal"}:
+        raise HTTPException(422, f"Unknown document: {sorted(unknown)[0]}")
+    detail = store.get_claim(claim_id)
+    documents = [
+        demo_document(detail.claim, kind, simulator.now, len(detail.documents) + number)
+        for number, kind in enumerate(dict.fromkeys(new.documents), 1)
+    ]
+    for document in documents:
+        store.save_document(document)
     store.add_email(
         Email(
             email_id=email_id, claim_id=None, thread_id=email_id, direction=Direction.INBOUND,
             from_address=found.contact.email, to_address=CLAIMS_ADDRESS, sent_at=simulator.now,
             subject=next_subject(claim_id, new.subject, found), body=new.body,
+            document_ids=[document.document_id for document in documents],
         ),
         is_new=True,
     )
@@ -401,6 +488,32 @@ def run_swarm(request: StartSwarm, store: Store, swarm: CurrentSwarm) -> SwarmVi
     if not swarm.start_inbox(request.max_concurrency):
         raise HTTPException(409, "A run is already going")
     return read_swarm(store, swarm)
+
+
+@app.get("/swarm/review")
+def review_run(store: Store, swarm: CurrentSwarm) -> list[ReviewItem]:
+    """Every claim in the latest run, with what the agents sent and what still needs a person."""
+    found = []
+    for job in swarm.progress().jobs:
+        detail = store.get_claim(job.claim_id)
+        if detail is None or job.state in ("queued", "working"):
+            continue
+        drafts = store.list_drafts(job.claim_id)
+        answers = {d.draft_id for d in drafts if d.reply_to_email_id in job.email_ids and d.status is DraftStatus.SENT}
+        sent = {f"SENT:{draft_id}" for draft_id in answers}
+        handler = detail.handler
+        found.append(ReviewItem(
+            claim_id=job.claim_id, policyholder_name=detail.claim.policyholder_name, stage=stage_info(detail.claim.stage),
+            handler=Person(user_id=handler.user_id, name=handler.name) if handler else None, error=job.error,
+            received=[_run_email(e) for e in detail.emails if e.email_id in job.email_ids],
+            sent=[_run_email(e) for e in detail.emails if e.email_id in sent],
+            pending=[draft_to_approve(detail, d) for d in drafts if d.status in PENDING_DRAFTS],
+        ))
+    return found
+
+
+def _run_email(email: Email) -> RunEmail:
+    return RunEmail.model_validate(email, from_attributes=True)
 
 
 def _open_claim(store: ClaimStore, claim_id: str) -> None:

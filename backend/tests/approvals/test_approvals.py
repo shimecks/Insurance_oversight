@@ -3,6 +3,7 @@
 import pytest
 
 from claims.agent import email_job, find_claim_id
+from claims.agent.stage_work import next_job
 from claims.approvals import (
     ClaimBusy,
     ClaimDesk,
@@ -14,7 +15,18 @@ from claims.approvals import (
 )
 from claims.approvals.queues import open_move
 from claims.data import TEAM_ID
-from claims.models import Direction, DraftStatus, EmailRoute, EmailType, Job, JobReason, TimelineKind, WaitingOn
+from claims.models import (
+    Decision,
+    Direction,
+    DraftStatus,
+    EmailRoute,
+    EmailType,
+    Job,
+    JobReason,
+    Stage,
+    TimelineKind,
+    WaitingOn,
+)
 from claims.rules import MoveNotAllowed
 from claims.swarm.locks import InProcessClaimLock
 
@@ -123,23 +135,33 @@ def test_an_appeal_reply_needs_both_approvals(desk, manager):
 
 
 def test_a_denial_needs_both_approvals_and_then_starts_the_appeal_window(desk, manager):
-    desk.context.llm.reply = {"type": "denial", "body": "We can't pay this claim."}
-    store = desk.context.store
-    claim_id = "CLM-2026-00010"
-    detail = store.get_claim(claim_id)
-    handler = detail.claim.handler_id
-    denied = detail.claim.evolve(decision="denied", decision_confirmed_by=handler)
-    store.append_event(detail.timeline[-1].evolve(key="denied"), claim=denied)
-
-    _, drafts = run(desk, "EML-90011", sensitive_topics=["amount"])
-    draft = drafts[EmailType.DENIAL]
-    assert draft.route is EmailRoute.HANDLER_THEN_MANAGER
-    desk.decide(draft.draft_id, handler, approved=True)
+    store, claim_id = desk.context.store, "CLM-2026-00010"
+    handler = handler_of(desk, claim_id)
+    desk.record_decision(claim_id, handler, decision=Decision.DENIED, reason="The damage is older than the policy.")
+    [draft_id] = desk.run(next_job(desk.context, claim_id))["draft_ids"]
+    draft = store.get_draft(draft_id)
+    assert (draft.type, draft.is_letter, draft.route) == (EmailType.DENIAL, True, EmailRoute.HANDLER_THEN_MANAGER)
+    desk.decide(draft_id, handler, approved=True)
     assert sent(desk, claim_id) == []
     assert store.get_claim(claim_id).claim.decision_letter_sent_at is None
-    desk.decide(draft.draft_id, manager, approved=True)
+    desk.decide(draft_id, manager, approved=True)
     assert len(sent(desk, claim_id)) == 1
-    assert store.get_claim(claim_id).claim.decision_letter_sent_at == desk.context.clock.now()
+    claim = store.get_claim(claim_id).claim
+    assert claim.decision_letter_sent_at == desk.context.clock.now()
+    assert (claim.stage, claim.waiting_on) == (Stage.APPEAL_FILING, WaitingOn.CLAIMANT)
+
+
+def test_a_reply_that_mentions_the_denial_is_not_the_official_letter(desk, manager):
+    desk.context.llm.reply = {"type": "denial", "body": "We can't pay this claim."}
+    claim_id = "CLM-2026-00010"
+    handler = handler_of(desk, claim_id)
+    desk.record_decision(claim_id, handler, decision=Decision.DENIED, reason="The damage is older than the policy.")
+    _, drafts = run(desk, "EML-90011", sensitive_topics=["amount"])
+    draft_id = drafts[EmailType.DENIAL].draft_id
+    desk.decide(draft_id, handler, approved=True)
+    assert desk.decide(draft_id, manager, approved=True).status is DraftStatus.SENT
+    claim = desk.context.store.get_claim(claim_id).claim
+    assert (claim.decision_letter_sent_at, claim.stage) == (None, Stage.DECISION)
 
 
 def test_the_manager_can_send_a_draft_back_but_not_edit_it(desk, manager):
@@ -151,10 +173,10 @@ def test_the_manager_can_send_a_draft_back_but_not_edit_it(desk, manager):
     back = desk.decide(draft_id, manager, approved=False, note="Mention the deadline")
     assert (back.status, back.handler_approved_by) == (DraftStatus.AWAITING_HANDLER, None)
     users = {u.user_id: u for u in desk.context.store.list_users(TEAM_ID)}
-    [waiting] = read_queue(desk.context.store, users[handler]).drafts
+    [waiting] = read_queue(desk.context, users[handler]).drafts
     assert waiting.notes == ("Mention the deadline",) and waiting.answers[0].email_id == "EML-90001"
     desk.decide(draft_id, handler, approved=True, body="Better text")
-    assert [d.draft.body for d in read_queue(desk.context.store, users[manager]).drafts] == ["Better text"]
+    assert [d.draft.body for d in read_queue(desk.context, users[manager]).drafts] == ["Better text"]
     assert desk.decide(draft_id, manager, approved=True).status is DraftStatus.SENT
 
 
@@ -201,10 +223,10 @@ def test_the_handler_confirms_a_proposed_move(desk, context):
     claim_id, _ = run(desk, "EML-90001", **APPEAL)
     users = {u.user_id: u for u in context.store.list_users(TEAM_ID)}
     handler = handler_of(desk, claim_id)
-    [move] = read_queue(context.store, users[handler]).moves
+    [move] = read_queue(context, users[handler]).moves
     claim = desk.decide_move(claim_id, move.proposal_key, handler, approved=True)
     assert claim.stage == "appeal_resolution"
-    assert read_queue(context.store, users[handler]).moves == ()
+    assert read_queue(context, users[handler]).moves == ()
     with pytest.raises(NotAllowed):
         desk.decide_move(claim_id, move.proposal_key, handler, approved=True)
 

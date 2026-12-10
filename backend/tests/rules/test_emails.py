@@ -73,6 +73,11 @@ def test_an_approval_needs_only_the_handler(route, make_claim):
     assert route("approval", claim=claim).route is EmailRoute.HANDLER
 
 
+def test_the_letter_after_a_successful_appeal_still_needs_both_approvals(route, make_claim):
+    claim = make_claim(stage="final", decision="denied", appeal_outcome="overturned", approved_amount=900)
+    assert route("approval", claim=claim).route is EmailRoute.HANDLER_THEN_MANAGER
+
+
 @pytest.mark.parametrize("topic", list(SensitiveTopic))
 def test_a_sensitive_email_gets_a_receipt_but_not_an_automatic_reply(route, topic):
     reading = PLAIN.evolve(sensitive_topics={topic})

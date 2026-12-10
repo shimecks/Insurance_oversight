@@ -13,11 +13,13 @@ from langchain_core.vectorstores import InMemoryVectorStore
 from pydantic import AwareDatetime
 
 from claims.agent.llm import Llm, default_llm
+from claims.agent.stage_work import NEEDS_LLM, next_job
+from claims.agent.steps import NewClaimFacts, read_new_claim
 from claims.agent.tracing import send_traces
 from claims.approvals import ClaimDesk, DeskContext, SimulatedMailer, open_checkpointer
 from claims.data import ClaimStore
 from claims.knowledge.search import load_index
-from claims.models import Job, Model
+from claims.models import Email, Job, Model, Stage
 from claims.rules import SimulatedClock, SystemClock, load_config
 from claims.swarm.dispatcher import DEFAULT_CONCURRENCY, Dispatcher, JobResult, Watcher
 from claims.swarm.jobs import email_jobs, follow_up_jobs
@@ -31,6 +33,7 @@ log = logging.getLogger(__name__)
 class JobProgress(Model):
     claim_id: str
     reason: str
+    email_ids: tuple[str, ...] = ()
     state: Literal["queued", "working", "done", "waiting", "busy", "failed"]
     started_after: float | None = None  # seconds from the start of the run
     seconds: float | None = None
@@ -133,11 +136,25 @@ class Swarm:
             return self._progress.running or self._waking.total() > 0
 
     def wake_claim(self, claim_id: str) -> None:
-        """Work through one claim's new emails in the background, without touching the rest of the inbox."""
-        with self._guard:
-            self._waking[claim_id] += 1
-            self._woken[claim_id] = ClaimWork(state="working")
-        Thread(target=self._work_claim, args=(claim_id,), daemon=True).start()
+        """Work through one claim's new emails in the background, without touching the rest of the inbox.
+
+        Then do whatever its stage calls for, such as suggesting a finding.
+        """
+        self._start(claim_id, emails=True)
+
+    def continue_claim(self, claim_id: str, *, again: bool = False) -> bool:
+        """Do what the claim's stage calls for, in the background. False if there is nothing to do.
+
+        Call it after a person acted on a claim. `again` repeats work they weren't happy with.
+        """
+        if next_job(self.desk.context, claim_id, again=again) is None:
+            return False
+        self._start(claim_id, again=again)
+        return True
+
+    def read_new_claim(self, email: Email) -> NewClaimFacts:
+        """What an unmatched email says about a loss, to fill in the form for a new claim."""
+        return read_new_claim(self._llm, email)
 
     def claim_work(self, claim_id: str) -> ClaimWork:
         with self._guard:
@@ -176,6 +193,9 @@ class Swarm:
         )
         return ClaimDesk(context, self._checkpointer, self._lock)
 
+    def _stage(self, claim_id: str) -> Stage:
+        return self._store.get_claim(claim_id).claim.stage
+
     def _begin(self, max_concurrency: int) -> bool:
         with self._guard:
             if self._progress.running:
@@ -184,17 +204,36 @@ class Swarm:
             self._progress = SwarmProgress(running=True, started_at=SystemClock().now(), max_concurrency=max_concurrency)
             return True
 
-    def _work_claim(self, claim_id: str) -> None:
+    def _start(self, claim_id: str, *, emails: bool = False, again: bool = False) -> None:
+        with self._guard:
+            self._waking[claim_id] += 1
+            self._woken[claim_id] = ClaimWork(state="working")
+        Thread(target=self._work_claim, args=(claim_id, emails, again), daemon=True).start()
+
+    def _work_claim(self, claim_id: str, emails: bool, again: bool) -> None:
         error = None
-        try:
-            desk = self._desk(self._llm, self._policies)
-            give_up_at = monotonic() + BUSY_TIMEOUT_SECONDS
+
+        def next_one() -> Job | None:
+            """New emails first, then what the claim's stage calls for."""
+            nonlocal again
+            context = self.desk.context
             # Another agent may have taken the same email. Then there is no job left, and nothing to do.
-            while job := next((j for j in email_jobs(desk.context, self._team_id)[0] if j.claim_id == claim_id), None):
+            found = next((j for j in email_jobs(context, self._team_id)[0] if j.claim_id == claim_id), None) if emails else None
+            return found or next_job(context, claim_id, again=again)
+
+        try:
+            give_up_at = monotonic() + BUSY_TIMEOUT_SECONDS
+            done = None
+            while (job := next_one()) and job.key != done:  # a job that found nothing to do would come up again
+                needs_llm = job.reason in NEEDS_LLM  # templates must still work without an API key
+                desk = self._desk(self._llm if needs_llm else None, self._policies if needs_llm else None)
                 [result] = Dispatcher(desk, InProcessJobQueue()).run([job], 1)
-                if result.outcome != "busy":
+                if result.outcome == "failed":
                     error = result.error
                     break
+                if result.outcome != "busy":
+                    again, done = False, job.key
+                    continue
                 if monotonic() > give_up_at:
                     error = "ClaimBusy"
                     break
@@ -243,9 +282,15 @@ class Swarm:
             self._change(unmatched_emails=len(unmatched))
             with self._guard:
                 self._jobs = {
-                    j.claim_id: JobProgress(claim_id=j.claim_id, reason=j.reason.value, state="queued") for j in jobs
+                    j.claim_id: JobProgress(claim_id=j.claim_id, reason=j.reason.value, email_ids=j.email_ids, state="queued")
+                    for j in jobs
                 }
+            moves = {j.claim_id: self._stage(j.claim_id) for j in jobs}
             Dispatcher(desk, InProcessJobQueue(), _ProgressWatcher(self)).run(jobs, max_concurrency)
+            # Outside the run, so its time and cost stay comparable.
+            for claim_id, stage in moves.items():
+                if self._stage(claim_id) is not stage:
+                    self.continue_claim(claim_id)
         except Exception as error:
             log.exception("The swarm stopped")
             self._change(error=type(error).__name__)

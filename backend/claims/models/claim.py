@@ -45,6 +45,8 @@ class Claim(Model):
     recommended_amount: Decimal | None = Field(default=None, ge=0)
     decision: Decision | None = None
     decision_confirmed_by: str | None = None  # user ID of the handler
+    decision_reason: str | None = None  # the handler's words. The letter explains the decision from this.
+    approved_amount: Decimal | None = Field(default=None, ge=0)  # what we tell the claimant, unlike `recommended_amount`
     appeal_filed_at: AwareDatetime | None = None  # when we received it, even if it was late
     appeal_outcome: AppealOutcome | None = None
     final_letter_sent_at: AwareDatetime | None = None

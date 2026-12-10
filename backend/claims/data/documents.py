@@ -8,7 +8,7 @@ from zlib import crc32
 from claims.data.scenarios import DATA_DIR, YEAR, ZONE, ClaimSpec, DocumentSpec, NewEmail
 from claims.knowledge.checklist import load_requirements, required_documents
 from claims.knowledge.verify import check_document
-from claims.models import Document, ExtractedField, Verification
+from claims.models import Claim, Document, ExtractedField, Verification
 from claims.rules import load_config
 
 
@@ -25,6 +25,20 @@ def create_documents(claims: list[ClaimSpec], new_emails: list[NewEmail]) -> lis
                     received.append(_create(spec, claim, email.at, len(received) + 1, processed=False))
         documents += received
     return documents
+
+
+def demo_document(claim: Claim, kind: str, at: datetime, number: int) -> Document:
+    """A complete document for the demo mailbox, for when the claimant attaches one. The agent still has to check it."""
+    found = int(claim.claim_id.split("-")[2])
+    spec = ClaimSpec(
+        id=found, handler=claim.handler_id, name=claim.policyholder_name, vehicle="", plate=f"SYN-{100 + found}",
+        circumstances=tuple(claim.circumstances), loss_date=claim.loss_date or at.astimezone(ZONE).date(),
+        place="Garden Street, Northfield", report="See my email.", brief="", expect="on_track",
+        intake={"opened": at}, driver=claim.driver_name, injured=claim.injured_name, estimate=1800 + found * 137 % 4000,
+    )
+    facts = {name: value for name in ("claim_id", "policy_number", "vin") if (value := getattr(claim, name))}
+    facts = {name: value for name, value in facts.items() if name in _values(kind, spec, at)}
+    return _create(DocumentSpec(type=kind, fields=facts), spec, at, number, processed=False)
 
 
 def write_documents(documents: list[Document], folder: Path = DATA_DIR) -> None:

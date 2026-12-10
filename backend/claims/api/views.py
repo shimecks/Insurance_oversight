@@ -2,7 +2,8 @@
 
 from collections.abc import Iterable, Mapping
 
-from claims.api.schemas import ClaimCard, ClaimDetail, DocumentLine, StageInfo, TimelineEntry
+from claims.api.schemas import ClaimCard, ClaimDetail, DocumentLine, Findings, StageInfo, TimelineEntry
+from claims.approvals import ClaimStep, DraftToApprove
 from claims.knowledge.checklist import check_documents, load_requirements
 from claims.models import (
     ActionKind,
@@ -16,6 +17,7 @@ from claims.models import (
     TimelineKind,
     User,
 )
+from claims.swarm.service import ClaimWork
 
 
 def stage_info(stage: Stage) -> StageInfo:
@@ -85,6 +87,9 @@ def claim_detail(
     timeline: Iterable[TimelineEvent],
     brief: ClaimBrief | None,
     items: Iterable[OpenItem] = (),
+    step: ClaimStep | None = None,
+    pending: Iterable[DraftToApprove] = (),
+    agent: ClaimWork = ClaimWork(),
 ) -> ClaimDetail:
     names = {contact.email: contact.name for contact in claim.contacts}
     names |= {user_id: user.name for user_id, user in users.items()}
@@ -110,4 +115,9 @@ def claim_detail(
             )
             for event in reversed(sorted(timeline, key=lambda event: event.occurred_at))
         ],
+        findings=Findings(**{name: getattr(claim, name) for name in Findings.model_fields}),
+        step=step,
+        pending=list(pending),
+        agent=agent.state,
+        agent_error=agent.error,
     )

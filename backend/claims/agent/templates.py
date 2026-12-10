@@ -11,9 +11,19 @@ def receipt(contact: Contact) -> tuple[str, str]:
     )
 
 
-def document_reminder(contact: Contact, facts: dict[str, Any]) -> tuple[str, str]:
+def acknowledgement(contact: Contact, claim_id: str, handler: str) -> tuple[str, str]:
+    """Not automatic: the handler approves it, because it introduces them."""
+    return "We received your claim", _letter(
+        contact,
+        f"We have received your claim. Its number is {claim_id}. Please include it in every message.",
+        "I am your claims handler. I will check your coverage next and then tell you which documents we need.",
+        signed=handler,
+    )
+
+
+def document_reminder(contact: Contact, facts: dict[str, Any], *, is_reply: bool = True) -> tuple[str, str]:
     """`facts` comes from `gather_facts`. The reason a document was rejected is internal, so it is left out."""
-    parts = ["Thank you for your email."]
+    parts = ["Thank you for your email." if is_reply else "We are ready to collect the documents for your claim."]
     if facts["send"]:
         parts += ["We still need these documents:", *map(_item, facts["send"])]
     if facts["resend"]:
@@ -45,10 +55,10 @@ TEMPLATE_IDS = {
 }
 
 
-def _letter(contact: Contact, *parts: str) -> str:
+def _letter(contact: Contact, *parts: str, signed: str = "Claims team") -> str:
     # A third party may be a company, so its whole name is used.
     name = contact.name if contact.party is WaitingOn.THIRD_PARTY else contact.name.split()[0]
-    return "\n\n".join([f"Dear {name},", *parts, "Claims team"])
+    return "\n\n".join([f"Dear {name},", *parts, signed])
 
 
 def _item(document: dict[str, Any]) -> str:

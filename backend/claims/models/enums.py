@@ -178,3 +178,9 @@ class ItemKind(StrEnum):
 class JobReason(StrEnum):
     NEW_EMAIL = "new_email"
     STALE = "stale"
+    # Work that follows from a claim's stage
+    ACKNOWLEDGEMENT = "acknowledgement"
+    DOCUMENT_REQUEST = "document_request"
+    SUGGESTION = "suggestion"
+    LETTER = "letter"
+    HANDLER_EMAIL = "handler_email"  # the handler wrote it, so the agent only sends it

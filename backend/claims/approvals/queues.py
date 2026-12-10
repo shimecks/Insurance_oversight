@@ -3,7 +3,8 @@
 from pydantic import AwareDatetime
 
 from claims.agent.workflow import drafted_key
-from claims.data import ClaimDetail, ClaimStore
+from claims.approvals.steps import ClaimStep, StepContext, next_step
+from claims.data import ClaimDetail
 from claims.models import (
     ClaimId,
     Document,
@@ -53,13 +54,19 @@ class Queue(Model):
     drafts: tuple[DraftToApprove, ...]
     moves: tuple[MoveToConfirm, ...] = ()
     documents: tuple[DocumentToCheck, ...] = ()
+    steps: tuple[ClaimStep, ...] = ()  # what only this person can do to move a claim on
 
 
-def read_queue(store: ClaimStore, user: User) -> Queue:
-    """The manager sees drafts that need a second approval. A handler sees everything waiting on their claims."""
+def read_queue(context: StepContext, user: User) -> Queue:
+    """The manager sees what needs them on any claim. A handler sees everything waiting on their claims."""
+    store = context.store
     if user.role is Role.MANAGER:
         drafts = [d for d in store.list_drafts(team_id=user.team_id) if d.status is DraftStatus.AWAITING_MANAGER]
-        return Queue(drafts=[draft_to_approve(store.get_claim(draft.claim_id), draft) for draft in drafts])
+        claims = [store.get_claim(s.claim.claim_id) for s in store.list_claims(user.team_id) if not s.claim.closed_at]
+        return Queue(
+            drafts=[draft_to_approve(store.get_claim(draft.claim_id), draft) for draft in drafts],
+            steps=_steps(context, claims, Role.MANAGER),
+        )
 
     mine = [
         store.get_claim(summary.claim.claim_id)
@@ -77,7 +84,17 @@ def read_queue(store: ClaimStore, user: User) -> Queue:
             for document in detail.documents
             if document.verification is Verification.PENDING
         ],
+        steps=_steps(context, mine, Role.HANDLER),
     )
+
+
+def _steps(context: StepContext, claims: list[ClaimDetail], owner: Role) -> list[ClaimStep]:
+    """A move the agent already proposed is left out, because it has its own place in the queue."""
+    found = [(detail, next_step(context, detail)) for detail in claims]
+    return [
+        step for detail, step in found
+        if step and step.ready and step.owner is owner and not (step.kind == "move" and open_move(detail))
+    ]
 
 
 def open_move(detail: ClaimDetail) -> MoveToConfirm | None:
@@ -102,6 +119,8 @@ def _move(detail: ClaimDetail, event: TimelineEvent) -> MoveToConfirm:
 def draft_to_approve(detail: ClaimDetail, draft: EmailDraft) -> DraftToApprove:
     about = [e for e in detail.timeline if e.data.get("draft_id") == draft.draft_id]
     answers = next((e.data["answers"] for e in about if e.key == drafted_key(draft.draft_id)), [])
+    if draft.status is DraftStatus.AWAITING_MANAGER:
+        draft = draft.evolve(handler_notes=())  # meant for the handler only
     return DraftToApprove(
         draft=draft,
         policyholder_name=detail.claim.policyholder_name,

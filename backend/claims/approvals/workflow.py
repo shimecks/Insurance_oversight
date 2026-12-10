@@ -10,6 +10,7 @@ from typing import Literal
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
+from claims.agent.stage_work import add_stage_work
 from claims.agent.workflow import AgentContext, AgentRuntime, RunState, add_agent_steps, record
 from claims.approvals.send import Mailer, send_draft
 from claims.models import DraftStatus, EmailDraft, EmailRoute, Model, TimelineKind, WaitingOn
@@ -83,7 +84,7 @@ def next_step(state: RunState, runtime: AgentRuntime) -> Literal["send_approved"
 
 def build_desk_graph(checkpointer):
     graph = StateGraph(RunState, context_schema=DeskContext)
-    add_agent_steps(graph, then="send_approved")
+    add_agent_steps(graph, "send_approved", add_stage_work(graph, "send_approved"))
     for step in (send_approved, handler_review, manager_review):
         graph.add_node(step.__name__, step)
         graph.add_conditional_edges(step.__name__, next_step)

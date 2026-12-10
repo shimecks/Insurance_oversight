@@ -11,8 +11,8 @@ from claims.knowledge.search import search
 from claims.models import Claim, Document
 
 
-def gather_facts(store: InMemoryVectorStore, question: str, claim: Claim, documents: Iterable[Document]) -> dict:
-    """Code decides what is still needed. Search only adds policy text that explains it."""
+def gather_facts(store: InMemoryVectorStore | None, question: str, claim: Claim, documents: Iterable[Document]) -> dict:
+    """Code decides what is still needed. Search only adds policy text that explains it, and needs a store."""
     documents = list(documents)
     status = check_documents(
         claim.circumstances, [{"type": d.type, "verification": d.verification} for d in documents]
@@ -33,5 +33,5 @@ def gather_facts(store: InMemoryVectorStore, question: str, claim: Claim, docume
         "being_checked": [names[k] for k in status["pending"]],
         "accepted": [names[k] for k in status["verified"]],
         "documents": document_context(claim, documents).model_dump(mode="json"),
-        "passages": search(store, question),
+        "passages": search(store, question) if store is not None else [],
     }

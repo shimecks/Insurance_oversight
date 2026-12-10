@@ -4,7 +4,7 @@ The database is the source of truth, so each step reads the claim again. Every c
 key, so a retried step or a run that starts over can't apply anything twice.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Literal, TypedDict
@@ -18,6 +18,7 @@ from langgraph.types import RetryPolicy
 from claims.agent import templates
 from claims.agent.llm import Llm
 from claims.agent.memory import events_to_tell, item_facts, update_items
+from claims.agent.notes import split_notes
 from claims.agent.steps import (
     EmailFacts,
     Reply,
@@ -276,14 +277,16 @@ def save_drafts(state: RunState, runtime: AgentRuntime) -> dict:
     reading = _combined_reading(detail.claim, new)
     draft_ids = []
 
-    def save(email_type: EmailType, name: str, subject: str, body: str, template_id: str | None) -> EmailRoute:
-        draft = _draft(
+    def save(
+        email_type: EmailType, name: str, subject: str, body: str, template_id: str | None, notes: Sequence[str] = (),
+    ) -> EmailRoute:
+        draft = make_draft(
             context, detail.claim, f"{email.email_id}:{name}", email_type, email.from_address, subject, body,
-            template_id=template_id, reply_to=email, reading=reading,
+            template_id=template_id, reply_to=email, reading=reading, notes=notes,
         )
         # A receipt that needs approval is dropped, because the handler answers the email anyway.
         if draft and (draft.route is EmailRoute.SEND or email_type is not EmailType.RECEIPT):
-            _save_draft(context, detail.claim, draft, state["job"], covered if name == "reply" else [])
+            save_draft(context, detail.claim, draft, state["job"], covered if name == "reply" else [])
             draft_ids.append(draft.draft_id)
             return draft.route
         return EmailRoute.DO_NOT_SEND
@@ -307,7 +310,9 @@ def save_drafts(state: RunState, runtime: AgentRuntime) -> dict:
         reply = state["reply"]
         appeal = any(r.appeals_decision for _, r in new) and detail.claim.decision is not None
         email_type = EmailType.APPEAL if appeal else _written_type(reply.type)
-        route = save(email_type, "reply", email.subject if email.subject.lower().startswith("re:") else f"Re: {email.subject}", reply.body, None)
+        subject = email.subject if email.subject.lower().startswith("re:") else f"Re: {email.subject}"
+        body, left_in = split_notes(reply.body)
+        route = save(email_type, "reply", subject, body, None, [*reply.notes_for_handler, *left_in])
         for old in pending:
             if old.draft_id not in draft_ids:
                 context.store.save_draft(old.evolve(status=DraftStatus.OUTDATED))
@@ -347,12 +352,12 @@ def write_follow_up(state: RunState, runtime: AgentRuntime) -> dict:
         if action.kind is not ActionKind.SEND_FOLLOW_UP or not contact:
             continue
         subject, body = templates.follow_up(contact)
-        draft = _draft(
+        draft = make_draft(
             context, claim, action.key, EmailType.FOLLOW_UP, contact.email, subject, body,
             template_id=templates.TEMPLATE_IDS[EmailType.FOLLOW_UP], reply_to=None, reading=None,
         )
         if draft:
-            _save_draft(context, claim, draft, state["job"], [])
+            save_draft(context, claim, draft, state["job"], [])
             draft_ids.append(draft.draft_id)
     return {"draft_ids": draft_ids}
 
@@ -465,7 +470,7 @@ def _pending_replies(context: AgentContext, claim: Claim) -> list[EmailDraft]:
     return [d for d in context.store.list_drafts(claim.claim_id) if d.status in PENDING_DRAFTS and d.reply_to_email_id]
 
 
-def _draft(
+def make_draft(
     context: AgentContext,
     claim: Claim,
     key: str,
@@ -477,6 +482,8 @@ def _draft(
     template_id: str | None,
     reply_to: Email | None,
     reading: EmailReading | None,
+    notes: Sequence[str] = (),
+    is_letter: bool = False,
 ) -> EmailDraft | None:
     """None if the rules say not to send it."""
     now = context.clock.now()
@@ -493,6 +500,8 @@ def _draft(
         to_address=to_address,
         subject=subject if claim.claim_id in subject else f"[{claim.claim_id}] {subject}",
         body=body,
+        handler_notes=notes,
+        is_letter=is_letter,
         template_id=template_id,
         reply_to_email_id=reply_to.email_id if reply_to else None,
         route=ruling.route,
@@ -502,7 +511,7 @@ def _draft(
     )
 
 
-def _save_draft(context: AgentContext, claim: Claim, draft: EmailDraft, job: Job, answers: list[str]) -> None:
+def save_draft(context: AgentContext, claim: Claim, draft: EmailDraft, job: Job, answers: list[str]) -> None:
     """Also records which run made the draft, so an approval can wake that run, and which emails it answers."""
     approver = "no approval needed" if draft.route is EmailRoute.SEND else "the handler approves it"
     record(
@@ -539,19 +548,20 @@ def record(
 # Running it
 
 
-def add_agent_steps(graph: StateGraph, then: str = END) -> None:
-    """Add the agent's steps to a graph. `then` is the step that follows them."""
-    # LLM providers fail in many ways, and an answer that breaks the schema is worth asking for again.
-    retry = RetryPolicy(max_attempts=3, retry_on=Exception)
+# LLM providers fail in many ways, and an answer that breaks the schema is worth asking for again.
+LLM_RETRY = RetryPolicy(max_attempts=3, retry_on=Exception)
+FIRST_STEPS = {JobReason.NEW_EMAIL: "load_emails", JobReason.STALE: "write_follow_up"}
+
+
+def add_agent_steps(graph: StateGraph, then: str = END, more: Mapping[JobReason, str] = {}) -> None:
+    """Add the agent's steps to a graph. `then` follows them, and `more` adds first steps for other kinds of job."""
+    first = FIRST_STEPS | more
     for step in (load_emails, check_attachments, update_claim, apply_stage, save_drafts, finish, write_follow_up):
         graph.add_node(step.__name__, step)
     for step in (understand, propose, write):
-        graph.add_node(step.__name__, step, retry_policy=retry)
+        graph.add_node(step.__name__, step, retry_policy=LLM_RETRY)
 
-    graph.add_conditional_edges(
-        START, lambda state: "load_emails" if state["job"].reason is JobReason.NEW_EMAIL else "write_follow_up",
-        ["load_emails", "write_follow_up"],
-    )
+    graph.add_conditional_edges(START, lambda state: first[state["job"].reason], sorted(set(first.values())))
     graph.add_conditional_edges(
         "load_emails", lambda state: "check_attachments" if state["emails"] else END, ["check_attachments", END]
     )

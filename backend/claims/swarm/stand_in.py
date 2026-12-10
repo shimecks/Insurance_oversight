@@ -9,12 +9,25 @@ from langchain_core.embeddings import DeterministicFakeEmbedding
 from langchain_core.vectorstores import InMemoryVectorStore
 from pydantic import BaseModel
 
-from claims.agent.steps import EmailFacts, Reply, StageProposal
+from claims.agent.steps import (
+    AmountSuggestion,
+    CoverageSuggestion,
+    EmailFacts,
+    Letter,
+    LiabilitySuggestion,
+    Reply,
+    StageProposal,
+)
 from claims.data import TEAM_ID, Dataset
 from claims.data.replay import build_dataset
 from claims.knowledge.chunks import load_chunks
 from claims.models import Email
 
+EMPTY_SUGGESTIONS = {
+    CoverageSuggestion: {"policy_active": None, "covered": None},
+    LiabilitySuggestion: {"finding": None},
+    AmountSuggestion: {"amount": None},
+}
 ASKS_WHAT_IS_NEEDED = re.compile(r"what (do|else|documents).*need", re.IGNORECASE)
 
 
@@ -29,7 +42,11 @@ class StandInLlm:
         if schema is StageProposal:
             return StageProposal(to_stage=None, evidence="The stand-in never proposes a move.", confidence=1)
         if schema is Reply:
-            return Reply(type="other", body="This reply was written by the stand-in.")
+            return Reply(type="other", body="This reply was written by the stand-in.", notes_for_handler=[])
+        if schema is Letter:
+            return Letter(body="This letter was written by the stand-in.", notes_for_handler=[])
+        if schema in EMPTY_SUGGESTIONS:
+            return schema(**EMPTY_SUGGESTIONS[schema], evidence=[], check_first=["The stand-in checks nothing."])
         body = facts["new_email"]["body"]
         asks = bool(ASKS_WHAT_IS_NEEDED.search(body))
         return EmailFacts(
