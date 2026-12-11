@@ -46,6 +46,63 @@ export type TimelineEntry = {
   summary: string;
 };
 
+// One event, opened from the timeline
+
+export type EventEmail = {
+  email_id: string;
+  direction: "inbound" | "outbound";
+  from_address: string;
+  to_address: string;
+  subject: string;
+  body: string;
+  sent_at: string;
+  sent_automatically: boolean;
+  attachments: { type: string; source_file: string; status: string }[];
+};
+
+export type EventDraft = {
+  status: DraftStatus;
+  to_address: string;
+  subject: string;
+  body: string;
+  written_by_agent: boolean; // false for an email the handler wrote
+  from_template: boolean;
+  original_subject: string | null; // null when the first text wasn't recorded
+  original_body: string | null;
+  edited: boolean | null;
+  handler_notes: string[];
+};
+
+/** From our own records. */
+export type EventRecord = { key: string; emails: EventEmail[]; draft: EventDraft | null; has_trace: boolean };
+
+/** One question to the AI model, as Langfuse recorded it. */
+export type LlmCall = {
+  step: string;
+  model: string | null;
+  seconds: number;
+  tokens: number;
+  cost_usd: number;
+  error: string | null;
+  instructions: string | null;
+  facts: unknown;
+  answer: unknown;
+};
+
+export type TracedRun = {
+  trace_id: string;
+  reason: string;
+  started_at: string; // real time
+  seconds: number;
+  failed: boolean;
+  error: string | null;
+  url: string | null;
+  calls: LlmCall[];
+};
+
+/** `missing` counts linked runs that Langfuse doesn't have, or not yet. */
+export type EventTrace = { runs: TracedRun[]; missing: number };
+
 /** Something nobody has settled yet. */
 export type OpenItem = {
   item_id: string;

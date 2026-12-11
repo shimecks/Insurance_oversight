@@ -17,6 +17,7 @@ from claims.agent.llm import model_name
 from claims.agent.matching import find_claim_id
 from claims.agent.workflow import PENDING_DRAFTS
 from claims.api.casework import do_action
+from claims.api.event import event_record, linked_traces, read_traces
 from claims.api.mailbox import conversation, mailbox_entry, next_subject
 from claims.api.schemas import (
     ActionRequest,
@@ -27,6 +28,8 @@ from claims.api.schemas import (
     Conversation,
     DocumentDecision,
     DraftDecision,
+    EventRecord,
+    EventTrace,
     FileEmail,
     HandlerRow,
     InboxEmail,
@@ -54,11 +57,23 @@ from claims.approvals import ClaimBusy, NotAllowed, Queue, next_step, read_queue
 from claims.approvals.queues import draft_to_approve
 from claims.api.views import claim_card, claim_detail, stage_info
 from claims.data import TEAM_ID, ClaimStore, load_dataset
+from claims.data import ClaimDetail as StoredClaim
 from claims.data.documents import demo_document
 from claims.data.replay import CLAIMS_ADDRESS
 from claims.data.store import DEFAULT_PATH
 from claims.knowledge.checklist import load_requirements
-from claims.models import Claim, ClaimStatus, Direction, Document, DraftStatus, Email, EmailDraft, Stage, TimelineKind
+from claims.models import (
+    Claim,
+    ClaimStatus,
+    Direction,
+    Document,
+    DraftStatus,
+    Email,
+    EmailDraft,
+    Stage,
+    TimelineEvent,
+    TimelineKind,
+)
 from claims.rules import MoveNotAllowed, business_days_between
 from claims.swarm.service import Swarm
 
@@ -168,6 +183,33 @@ def read_activity(claim_id: str, store: Store) -> ClaimActivity:
         return get_activity(claim_id)
     except ActivityUnavailable as error:
         raise HTTPException(503, str(error)) from error
+
+
+@app.get("/claims/{claim_id}/event")
+def read_event(claim_id: str, key: str, store: Store) -> EventRecord:
+    """The email and draft behind one event on the timeline."""
+    detail, event = _find_event(store, claim_id, key)
+    return event_record(detail, event, store.list_drafts(claim_id))
+
+
+@app.get("/claims/{claim_id}/event/trace")
+def read_event_trace(claim_id: str, key: str, store: Store) -> EventTrace:
+    """What the agent read and answered. Separate, because Langfuse can take seconds to answer."""
+    detail, event = _find_event(store, claim_id, key)
+    try:
+        return read_traces(linked_traces(detail, event))
+    except ActivityUnavailable as error:
+        raise HTTPException(503, str(error)) from error
+
+
+def _find_event(store: ClaimStore, claim_id: str, key: str) -> tuple[StoredClaim, TimelineEvent]:
+    found = store.get_claim(claim_id)
+    if found is None or found.claim.team_id != TEAM_ID:
+        raise HTTPException(404, "No such claim")
+    event = next((e for e in found.timeline if e.key == key), None)
+    if event is None:
+        raise HTTPException(404, "No such event on this claim")
+    return found, event
 
 
 @app.get("/inbox")

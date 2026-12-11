@@ -1,0 +1,60 @@
+.timeline { margin-top: var(--s3); }
+.timeline li { position: relative; padding-bottom: var(--s2); }
+.timeline li:not(:last-child)::before { content: ""; position: absolute; left: 0.8125rem; top: 1.75rem; bottom: 0; width: 1px; background: var(--line-strong); }
+.event {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.75rem 1fr auto;
+  gap: var(--s3);
+  width: 100%;
+  padding: 0 var(--s2) var(--s2) 0;
+  border: 0;
+  border-radius: 1rem var(--radius) var(--radius) var(--radius);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.event:hover .what, .event:hover time { color: var(--accent-strong); }
+.event:hover .summary { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.event time { white-space: nowrap; padding-top: 0.25rem; }
+.what { min-width: 0; max-width: 64ch; padding-top: 0.1875rem; overflow-wrap: anywhere; }
+.icon { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--sunken); color: var(--ink-2); }
+.alert .icon { background: var(--escalated); color: #fff; }
+.alert .summary { font-weight: 600; }
+
+/* Slides over the right side, so the claim stays in view */
+.dialog {
+  width: min(60rem, 100%);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  background: var(--page);
+  overscroll-behavior: contain;
+  animation: slide 180ms var(--ease);
+}
+.dialog::backdrop { background: rgb(15 47 40 / 0.45); }
+.sheet { min-height: 100%; container-type: inline-size; }
+.head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: var(--s4);
+  padding: var(--s4) var(--s5);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.head h2 { font-size: var(--text-lg); overflow-wrap: anywhere; }
+@keyframes slide { from { transform: translateX(2rem); opacity: 0; } }
+
+@media (max-width: 30rem) {
+  .event { grid-template-columns: 1.75rem 1fr; gap: 0 var(--s3); }
+  .event time { grid-column: 2; padding: 0; }
+  .head { padding-block: var(--s3); }
+}

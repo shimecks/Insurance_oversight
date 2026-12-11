@@ -3,7 +3,7 @@
 from datetime import date
 
 from decimal import Decimal
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import AwareDatetime, BaseModel, Field, PositiveInt
 
@@ -71,6 +71,83 @@ class TimelineEntry(BaseModel):
     kind: TimelineKind
     actor: str  # a name where the person is known
     summary: str
+
+
+# One event, opened from the timeline
+
+
+class Attachment(BaseModel):
+    type: str
+    source_file: str
+    status: str  # verified, pending or rejected
+
+
+class EventEmail(BaseModel):
+    """An email exactly as it was sent or received."""
+
+    email_id: str
+    direction: Direction
+    from_address: str
+    to_address: str
+    subject: str
+    body: str
+    sent_at: AwareDatetime
+    sent_automatically: bool
+    attachments: list[Attachment]
+
+
+class EventDraft(BaseModel):
+    """The draft behind an event, as it is now and as the agent first wrote it."""
+
+    status: DraftStatus
+    to_address: str
+    subject: str
+    body: str
+    written_by_agent: bool  # False for an email the handler wrote
+    from_template: bool  # filled in by code, with no AI model
+    original_subject: str | None  # None when the first text wasn't recorded
+    original_body: str | None
+    edited: bool | None
+    handler_notes: list[str]  # the agent's notes. Never part of the email.
+
+
+class EventRecord(BaseModel):
+    """From our own records. Empty when the event has no email or draft."""
+
+    key: str
+    emails: list[EventEmail]  # oldest first
+    draft: EventDraft | None
+    has_trace: bool  # False when no agent run is linked to the event
+
+
+class LlmCall(BaseModel):
+    """One question to the AI model, as Langfuse recorded it."""
+
+    step: str
+    model: str | None
+    seconds: float
+    tokens: int
+    cost_usd: float
+    error: str | None
+    instructions: str | None
+    facts: Any  # what it was given to read
+    answer: Any  # None when the call failed
+
+
+class TracedRun(BaseModel):
+    trace_id: str
+    reason: str  # approval when a decision woke a paused run
+    started_at: AwareDatetime  # real time, not the simulator's
+    seconds: float
+    failed: bool
+    error: str | None
+    url: str | None  # the full trace in Langfuse
+    calls: list[LlmCall]  # in order. Empty when the run used only templates and rules.
+
+
+class EventTrace(BaseModel):
+    runs: list[TracedRun]  # in order
+    missing: int  # linked traces that Langfuse doesn't have, or not yet
 
 
 type AgentState = Literal["idle", "working", "failed"]

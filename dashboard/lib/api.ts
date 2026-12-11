@@ -120,3 +120,17 @@ export const retryClaim = (claimId: string) => send<Conversation>("POST", `/mail
 export const getSwarm = () => get<SwarmView>("/swarm");
 export const getRunReview = () => get<ReviewItem[]>("/swarm/review");
 export const startSwarm = (agents: number) => send<SwarmView>("POST", "/swarm/run", { max_concurrency: agents });
+
+/** Passes the API's answer on as it is, so the page can tell "Langfuse is off" from "no such event". */
+async function relay(path: string): Promise<Response> {
+  const response = await ask(path);
+  return new Response(response.body, {
+    status: response.status,
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+  });
+}
+
+export const askForEvent = (claimId: string, key: string) =>
+  relay(`/claims/${id(claimId)}/event?key=${id(key)}`);
+export const askForEventTrace = (claimId: string, key: string) =>
+  relay(`/claims/${id(claimId)}/event/trace?key=${id(key)}`);

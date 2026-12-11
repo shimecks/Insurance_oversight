@@ -1,0 +1,10 @@
+.text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.list { display: grid; gap: var(--s2); }
+.list > li { padding-left: var(--s3); border-left: 2px solid var(--line); }
+.fields { display: grid; gap: 0.3125rem; }
+.fields > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: var(--s3); }
+.fields > .nested { grid-template-columns: minmax(0, 1fr); gap: var(--s1); }
+.fields > .nested > dd { padding-left: var(--s3); }
+.fields dt { color: var(--ink-2); overflow-wrap: anywhere; }
+.fields dd { min-width: 0; max-width: 72ch; }
+@container (max-width: 32rem) { .fields > div { grid-template-columns: minmax(0, 1fr); gap: 0; } }

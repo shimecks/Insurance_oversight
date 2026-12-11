@@ -6,11 +6,12 @@ import { AgentActivity } from "@/components/agent-activity";
 import { ClaimStepPanel } from "@/components/claim-step";
 import { ClaimTools } from "@/components/claim-tools";
 import { DraftReview } from "@/components/draft-review";
-import { EventIcon, Icon, StatusIcon, type IconName } from "@/components/icons";
+import { Icon, StatusIcon, type IconName } from "@/components/icons";
 import { LimitGauge } from "@/components/limit-gauge";
 import { LiveRefresh } from "@/components/live-refresh";
 import { RetryButton } from "@/components/retry-button";
 import { StageTrack } from "@/components/stage-track";
+import { Timeline } from "@/components/timeline";
 import { ViewAs } from "@/components/view-as";
 import { getClaim, getHandlers, getPipeline, getSimulator, getTeam } from "@/lib/api";
 import {
@@ -128,19 +129,12 @@ export default async function ClaimPage({ params }: PageProps<"/claims/[id]">) {
           {!claim.closed_at && <NextStep claim={claim} user={user} team={team} stages={stages} handlers={handlers} />}
           <section aria-labelledby="timeline">
             <h2 id="timeline">Timeline</h2>
-            {claim.timeline.length === 0 && <p>Nothing has been recorded on this claim yet.</p>}
-            <ol className={styles.timeline}>
-              {claim.timeline.map((event) => (
-                <li key={event.key} className={event.kind === "alert" ? styles.alert : undefined}>
-                  <span className={styles.icon}><EventIcon kind={event.kind} /></span>
-                  <div>
-                    <p>{event.summary}</p>
-                    <p className="note">{humanize(event.kind)}, {event.actor}</p>
-                  </div>
-                  <time dateTime={event.occurred_at} className="note">{formatMoment(event.occurred_at)}</time>
-                </li>
-              ))}
-            </ol>
+            <p className="note">
+              {claim.timeline.length === 0
+                ? "Nothing has been recorded on this claim yet."
+                : "Open an event to see the email, and what the agent read and answered."}
+            </p>
+            <Timeline claimId={card.claim_id} events={claim.timeline} />
           </section>
         </div>
 

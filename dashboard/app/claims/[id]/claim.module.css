@@ -24,15 +24,6 @@
 .other { display: grid; gap: var(--s2); padding: var(--s4); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); }
 .other > :global(.row) { justify-content: space-between; }
 
-.timeline li { position: relative; display: grid; grid-template-columns: 1.75rem 1fr auto; gap: var(--s3); padding-bottom: var(--s4); }
-.timeline li:not(:last-child)::before { content: ""; position: absolute; left: 0.8125rem; top: 1.75rem; bottom: 0; width: 1px; background: var(--line-strong); }
-.timeline p { max-width: 64ch; overflow-wrap: anywhere; }
-.timeline time { white-space: nowrap; padding-top: 0.25rem; }
-.timeline li > div { padding-top: 0.1875rem; }
-.icon { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--sunken); color: var(--ink-2); }
-.alert .icon { background: var(--escalated); color: #fff; }
-.alert p:first-child { font-weight: 600; }
-
 .facts > div { display: grid; grid-template-columns: 7.5rem 1fr; gap: var(--s3); padding: 0.3125rem 0; border-top: 1px solid var(--line); }
 .facts dt { color: var(--ink-2); }
 .items li { padding: 0.5rem 0; border-top: 1px solid var(--line); }
@@ -42,4 +33,3 @@
 .documents .pending { color: var(--due-soon-ink); }
 .documents li > .verified { color: var(--ink-2); font-weight: 500; }
 @media (max-width: 60rem) { .verdict, .columns { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 30rem) { .timeline li { grid-template-columns: 1.75rem 1fr; gap: 0 var(--s3); } .timeline time { grid-column: 2; padding: 0; } }
