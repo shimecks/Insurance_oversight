@@ -7,7 +7,7 @@ from claims.models import Contact, EmailType, WaitingOn
 
 def receipt(contact: Contact) -> tuple[str, str]:
     return "We received your email", _letter(
-        contact, "We have received your email and added it to your claim. This is not a decision about your claim."
+        contact, "We have received your email and added it to your claim."
     )
 
 
