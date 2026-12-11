@@ -181,6 +181,7 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/approv
                       <strong className="clip">{item.title}</strong>
                       <span className="note">{formatShortDay(item.at)}</span>
                     </span>
+                    {item.claimId && <span className="note block">{item.claimId}</span>}
                     <span className="note clip">{item.detail}</span>
                   </Link>
                 </li>
@@ -193,8 +194,10 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/approv
         <Link href="/approvals" className={styles.backLink}><Icon name="back" /> All approvals</Link>
         {shown.claimId && (
           <header className={styles.subject}>
-            <h2>{shown.title}</h2>
-            <Link href={`/claims/${shown.claimId}`}>{shown.claimId}</Link>
+            <div>
+              <h2>{shown.title}</h2>
+              <Link href={`/claims/${shown.claimId}`}>{shown.claimId}</Link>
+            </div>
           </header>
         )}
         {shown.review(next)}
