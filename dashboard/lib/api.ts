@@ -119,4 +119,6 @@ export const retryClaim = (claimId: string) => send<Conversation>("POST", `/mail
 
 export const getSwarm = () => get<SwarmView>("/swarm");
 export const getRunReview = () => get<ReviewItem[]>("/swarm/review");
-export const startSwarm = (agents: number) => send<SwarmView>("POST", "/swarm/run", { max_concurrency: agents });
+/** Runs every waiting claim if `claims` is null. */
+export const startSwarm = (agents: number, claims: number | null) =>
+  send<SwarmView>("POST", "/swarm/run", { max_concurrency: agents, max_claims: claims });

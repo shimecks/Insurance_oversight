@@ -429,12 +429,14 @@ class ActionResult(BaseModel):
 class SwarmView(BaseModel):
     model: str  # the LLM in use
     waiting_emails: int
+    waiting_claims: int
     current: SwarmProgress  # the latest run, even if it has finished
     history: list[RunSummary]  # newest first, so runs at 1, 5 and 25 agents can be compared
 
 
 class StartSwarm(BaseModel):
     max_concurrency: int = Field(ge=1, le=MAX_CONCURRENCY)
+    max_claims: int | None = Field(default=None, ge=1, description="Urgent claims first. All of them if left out.")
 
 
 class RunEmail(BaseModel):

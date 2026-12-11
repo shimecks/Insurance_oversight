@@ -162,8 +162,8 @@ export const retryClaim = async (claimId: string): Promise<Outcome> =>
     return null;
   }, `The agent didn't start. ${CHECK_API}`);
 
-export const startSwarm = async (agents: number): Promise<Outcome> =>
+export const startSwarm = async (agents: number, claims: number | null): Promise<Outcome> =>
   attempt(async () => {
-    await api.startSwarm(agents);
+    await api.startSwarm(agents, claims);
     return null;
   }, `The agents didn't start. ${CHECK_API}`);

@@ -388,7 +388,13 @@ export type RunSummary = {
   cost_usd: number;
 };
 
-export type SwarmView = { model: string; waiting_emails: number; current: SwarmProgress; history: RunSummary[] };
+export type SwarmView = {
+  model: string;
+  waiting_emails: number;
+  waiting_claims: number;
+  current: SwarmProgress;
+  history: RunSummary[];
+};
 
 export type RunEmail = { email_id: string; subject: string; body: string; sent_at: string };
 

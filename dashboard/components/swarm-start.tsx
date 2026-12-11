@@ -10,9 +10,18 @@ import { useDecision } from "./use-decision";
 
 const SIZES = [1, 5, 25];
 
-/** `last` is the size of the previous run, or the API's default before any run. */
-export function SwarmStart({ running, waiting, last }: { running: boolean; waiting: number; last: number }) {
+type Props = {
+  running: boolean;
+  emails: number;
+  claims: number;
+  /** The number of agents in the previous run, or the API's default before any run. */
+  last: number;
+};
+
+export function SwarmStart({ running, emails, claims, last }: Props) {
   const [agents, setAgents] = useState(SIZES.includes(last) ? last : 5);
+  const [wanted, setWanted] = useState<string | null>(null); // null until someone types: every claim that is waiting
+  const shown = wanted === null || Number(wanted) > claims ? String(claims) : wanted;
   const { decide, pending, error } = useDecision();
 
   return (
@@ -20,9 +29,23 @@ export function SwarmStart({ running, waiting, last }: { running: boolean; waiti
       className={styles.start}
       onSubmit={(event) => {
         event.preventDefault();
-        decide(() => startSwarm(agents), `Started, with up to ${plural(agents, "agent")} at once`);
+        const count = Number(shown) || null; // emails that match no claim can still be sorted
+        decide(
+          () => startSwarm(agents, count),
+          `Started${count ? ` on ${plural(count, "claim")}` : ""}, with up to ${plural(agents, "agent")} at once`,
+        );
       }}
     >
+      {!running && claims > 0 && (
+        <label className={styles.count}>
+          Claims to run
+          <input
+            type="number" min={1} max={claims} required value={shown} disabled={pending}
+            onChange={(event) => setWanted(event.target.value)}
+          />
+          <span className="note">of {claims} waiting</span>
+        </label>
+      )}
       <fieldset disabled={running || pending} className={styles.sizes}>
         <legend>Agents at once</legend>
         {SIZES.map((size) => (
@@ -32,7 +55,7 @@ export function SwarmStart({ running, waiting, last }: { running: boolean; waiti
           </label>
         ))}
       </fieldset>
-      <button className="button primary" disabled={running || pending || waiting === 0}>
+      <button className="button primary" disabled={running || pending || emails === 0}>
         {running || pending ? "Working…" : "Start the agents"}
       </button>
       {error && <p role="alert" className="error">{error}</p>}

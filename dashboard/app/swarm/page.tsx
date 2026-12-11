@@ -12,7 +12,7 @@ import type { RunSummary } from "@/lib/types";
 export const metadata = { title: "Swarm | Claims oversight" };
 
 export default async function SwarmPage() {
-  const [{ model, waiting_emails: waiting, current, history }, { claims }, review] = await Promise.all([
+  const [{ model, waiting_emails: emails, waiting_claims: waiting, current, history }, { claims }, review] = await Promise.all([
     getSwarm(),
     getPipeline(),
     getRunReview(),
@@ -22,8 +22,10 @@ export default async function SwarmPage() {
   const title = current.running
     ? "Agents are working through the inbox"
     : waiting
-      ? `${plural(waiting, "email")} waiting for the agents`
-      : "The inbox is empty";
+      ? `${plural(waiting, "claim")} waiting for an agent`
+      : emails
+        ? `${plural(emails, "email")} to match to a claim`
+        : "The inbox is empty";
 
   return (
     <div className={styles.page}>
@@ -31,7 +33,7 @@ export default async function SwarmPage() {
       <div className="page-head">
         <div>
           <h1>{title}</h1>
-          <p className="note">One agent works on each claim. Model: {model}</p>
+          <p className="note">{plural(emails, "new email")}. One agent works on each claim, urgent claims first. Model: {model}</p>
         </div>
         {!current.running && review.length > 0 && (
           <Link href="/swarm/review" className={toReview ? "button primary" : "button"}>
@@ -40,10 +42,10 @@ export default async function SwarmPage() {
         )}
       </div>
 
-      <SwarmStart running={current.running} waiting={waiting} last={current.max_concurrency} />
-      {!current.running && waiting === 0 && (
+      <SwarmStart running={current.running} emails={emails} claims={waiting} last={current.max_concurrency} />
+      {!current.running && (emails === 0 || history.length > 0) && (
         <p className={styles.reset}>
-          <span>Reset the demo to run the same emails again with a different number of agents.</span>
+          <span>Reset the demo to run the same claims again with different settings.</span>
           <ResetButton />
         </p>
       )}
@@ -73,10 +75,10 @@ export default async function SwarmPage() {
 
 function History({ runs }: { runs: RunSummary[] }) {
   const longest = Math.max(...runs.map((run) => run.seconds));
-  const sorted = runs.toSorted((a, b) => a.max_concurrency - b.max_concurrency);
+  const sorted = runs.toSorted((a, b) => a.claims - b.claims || a.max_concurrency - b.max_concurrency);
   return (
     <section aria-labelledby="history" className={styles.history}>
-      <h2 id="history">Finished runs by number of agents</h2>
+      <h2 id="history">Finished runs</h2>
       <div className="sheet scroll-x" tabIndex={0} role="region" aria-labelledby="history">
         <table>
           <thead>
@@ -108,7 +110,7 @@ function History({ runs }: { runs: RunSummary[] }) {
           </tbody>
         </table>
       </div>
-      <p className="note">Runs are kept until the claims API restarts. They only compare fairly when the inbox was the same.</p>
+      <p className="note">Runs are kept until the claims API restarts. They only compare fairly when they cover the same claims.</p>
     </section>
   );
 }
