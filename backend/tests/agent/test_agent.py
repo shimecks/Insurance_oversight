@@ -1,6 +1,7 @@
 """The agent on the sample inbox, with scripted LLM answers. No network."""
 
 import pytest
+from opentelemetry import trace
 
 from claims.agent import email_job, find_claim_id, run_claim, tracing
 from claims.agent.steps import EmailFacts, Reply, StageProposal
@@ -199,6 +200,31 @@ def test_tracing_problems_never_stop_a_run(context, monkeypatch):
     monkeypatch.setattr(tracing, "CallbackHandler", lambda: (_ for _ in ()).throw(RuntimeError("down")))
     _, _, [draft] = run(context, "EML-90004", asks_what_is_needed=True)
     assert draft.type is REMINDER
+
+
+def test_events_keep_the_trace_of_the_run_that_recorded_them(context, monkeypatch):
+    span = trace.NonRecordingSpan(trace.SpanContext(trace_id=0xABC, span_id=1, is_remote=False))
+    monkeypatch.setattr(tracing, "CallbackHandler", lambda: (_ for _ in ()).throw(RuntimeError("not in tests")))
+    monkeypatch.setattr(tracing, "tracing_is_on", lambda: True)
+    with trace.use_span(span):
+        before, after, _ = run(context, "EML-90004", asks_what_is_needed=True)
+    new = after.timeline[len(before.timeline):]
+    assert new and {e.data.get("trace_id") for e in new} == {f"{0xABC:032x}"}
+    assert tracing.current_trace_id() is None  # outside a run
+
+    monkeypatch.setattr(tracing, "tracing_is_on", lambda: False)
+    with trace.use_span(span):
+        assert tracing.current_trace_id() is None
+
+
+def test_the_timeline_keeps_what_the_agent_wrote(context):
+    context.llm.reply = {"type": "other", "body": "Dear claimant, yes. [Handler: check the date]"}
+    _, after, drafts = run(context, "EML-90011", other_questions=["How much?"])
+    [draft] = [d for d in drafts if d.type is not RECEIPT]
+    context.store.save_draft(draft.evolve(body="Edited by a person."))
+    [written] = [e for e in after.timeline if e.key == f"{draft.draft_id}:drafted"]
+    assert (written.data["subject"], written.data["body"]) == (draft.subject, "Dear claimant, yes.")
+    assert "trace_id" not in written.data
 
 
 def test_drafts_never_see_the_recommended_amount(context):

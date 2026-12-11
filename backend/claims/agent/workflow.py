@@ -28,7 +28,7 @@ from claims.agent.steps import (
     understand_email,
     write_reply,
 )
-from claims.agent.tracing import trace_run
+from claims.agent.tracing import current_trace_id, trace_run
 from claims.data import ClaimDetail, ClaimStore
 from claims.knowledge.answer import gather_facts
 from claims.knowledge.checklist import check_documents
@@ -519,7 +519,10 @@ def save_draft(context: AgentContext, claim: Claim, draft: EmailDraft, job: Job,
     record(
         context, claim, drafted_key(draft.draft_id), draft.created_at, TimelineKind.NOTE, AGENT,
         f"Drafted an email ({draft.type.replace('_', ' ')}): {approver}", draft=draft,
-        data={"draft_id": draft.draft_id, "route": draft.route.value, "run": job.key, "answers": answers},
+        data={
+            "draft_id": draft.draft_id, "route": draft.route.value, "run": job.key, "answers": answers,
+            "subject": draft.subject, "body": draft.body,  # a person's edits replace the draft's own text
+        },
     )
 
 
@@ -541,6 +544,8 @@ def record(
     draft: EmailDraft | None = None,
     data: dict[str, Any],
 ) -> None:
+    if trace_id := current_trace_id():
+        data = data | {"trace_id": trace_id}
     entry = TimelineEvent(
         key=key, claim_id=claim.claim_id, occurred_at=at, kind=kind, actor=actor, summary=summary, data=data
     )
