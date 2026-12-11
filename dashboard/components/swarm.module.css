@@ -2,6 +2,9 @@
 .page > :global(.page-head) { margin: 0; }
 
 .start { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); }
+.count { display: flex; align-items: center; gap: var(--s3); font-weight: 500; }
+.count input { width: 4.5rem; height: 2.125rem; font-weight: 600; }
+.count span { font-weight: 400; }
 .sizes { display: flex; align-items: center; }
 .sizes legend { float: left; padding: 0; margin-right: var(--s3); font-weight: 500; }
 .sizes label { position: relative; margin-left: -1px; cursor: pointer; }

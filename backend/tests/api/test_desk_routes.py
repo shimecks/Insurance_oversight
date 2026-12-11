@@ -140,6 +140,15 @@ def test_swarm_progress_and_history(api):
     assert api.post("/swarm/run", json={"max_concurrency": 5}).status_code == 409
 
 
+def test_a_run_on_a_few_claims(api):
+    assert api.get("/swarm").json()["waiting_claims"] == 14
+    assert api.post("/swarm/run", json={"max_concurrency": 5, "max_claims": 0}).status_code == 422
+    assert api.post("/swarm/run", json={"max_concurrency": 5, "max_claims": 3}).status_code == 202
+    while (view := api.get("/swarm").json())["current"]["running"]:
+        sleep(0.02)
+    assert (len(view["current"]["jobs"]), view["waiting_claims"]) == (3, 11)
+
+
 def test_advancing_the_clock_sends_follow_ups_unless_the_team_turned_them_off(api):
     assert api.post("/simulator/advance", json={"days": 1}).json()["follow_ups_sent"] > 0
     assert api.post("/simulator/reset").status_code == 200

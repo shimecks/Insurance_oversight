@@ -1,6 +1,6 @@
 """Run the swarm.
 
-python -m claims.swarm inbox [--agents 5]                  real LLM, on the demo database
+python -m claims.swarm inbox [--agents 5] [--claims 3]     real LLM, on the demo database
 python -m claims.swarm load [--claims 5000] [--agents 25]  stand-in agent, on a temporary database
 """
 
@@ -25,6 +25,7 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     inbox = commands.add_parser("inbox", help="work through the new emails with the real LLM")
     inbox.add_argument("--agents", type=int, default=DEFAULT_CONCURRENCY)
+    inbox.add_argument("--claims", type=int, help="how many claims to run, urgent first. All of them if left out.")
     load = commands.add_parser("load", help="load test with a stand-in agent")
     load.add_argument("--claims", type=int, default=5000)
     load.add_argument("--agents", type=int, default=25)
@@ -34,7 +35,7 @@ def main() -> None:
     if args.command == "inbox":
         started = perf_counter()
         swarm = Swarm(ClaimStore(), TEAM_ID, DEFAULT_PATH.with_name("runs.db"))
-        report(swarm.run_inbox(args.agents), perf_counter() - started)
+        report(swarm.run_inbox(args.agents, args.claims), perf_counter() - started)
     else:
         load_test(args.claims, args.agents, args.seconds)
 

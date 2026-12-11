@@ -243,7 +243,7 @@ class Replay:
         self.claim = self.claim.evolve(last_receipt_at=at)
         data = {"answers_email_id": email.email_id} if answers else {"receipt_for": email.email_id}
         self._send_automatically(at, contact, EmailType.RECEIPT, "We received your email", (
-            "We have received your email and added it to your claim. This is not a decision about your claim."
+            "We have received your email and added it to your claim."
         ), **data)
 
     def _send(self, step: Step) -> None:

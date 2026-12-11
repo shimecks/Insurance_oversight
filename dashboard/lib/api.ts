@@ -119,7 +119,9 @@ export const retryClaim = (claimId: string) => send<Conversation>("POST", `/mail
 
 export const getSwarm = () => get<SwarmView>("/swarm");
 export const getRunReview = () => get<ReviewItem[]>("/swarm/review");
-export const startSwarm = (agents: number) => send<SwarmView>("POST", "/swarm/run", { max_concurrency: agents });
+/** Runs every waiting claim if `claims` is null. */
+export const startSwarm = (agents: number, claims: number | null) =>
+  send<SwarmView>("POST", "/swarm/run", { max_concurrency: agents, max_claims: claims });
 
 /** Passes the API's answer on as it is, so the page can tell "Langfuse is off" from "no such event". */
 async function relay(path: string): Promise<Response> {

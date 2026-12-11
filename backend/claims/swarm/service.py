@@ -24,7 +24,7 @@ from claims.rules import SimulatedClock, SystemClock, load_config
 from claims.swarm.dispatcher import DEFAULT_CONCURRENCY, Dispatcher, JobResult, Watcher
 from claims.swarm.jobs import email_jobs, follow_up_jobs
 from claims.swarm.locks import InProcessClaimLock
-from claims.swarm.queue import InProcessJobQueue
+from claims.swarm.queue import InProcessJobQueue, priority
 
 
 log = logging.getLogger(__name__)
@@ -108,19 +108,26 @@ class Swarm:
 
     # The swarm
 
-    def start_inbox(self, max_concurrency: int = DEFAULT_CONCURRENCY) -> bool:
-        """Work through the new emails in the background. False if a run is already going."""
+    def start_inbox(self, max_concurrency: int = DEFAULT_CONCURRENCY, max_claims: int | None = None) -> bool:
+        """Work through the new emails in the background. False if a run is already going.
+
+        `max_claims` takes only that many claims, urgent first. The rest stay in the inbox for the next run.
+        """
         if not self._begin(max_concurrency):
             return False
-        Thread(target=self._work_inbox, args=(max_concurrency,), daemon=True).start()
+        Thread(target=self._work_inbox, args=(max_concurrency, max_claims), daemon=True).start()
         return True
 
-    def run_inbox(self, max_concurrency: int = DEFAULT_CONCURRENCY) -> SwarmProgress:
+    def run_inbox(self, max_concurrency: int = DEFAULT_CONCURRENCY, max_claims: int | None = None) -> SwarmProgress:
         """The same, but wait until it's finished."""
         if not self._begin(max_concurrency):
             raise RuntimeError("A run is already going")
-        self._work_inbox(max_concurrency)
+        self._work_inbox(max_concurrency, max_claims)
         return self.progress()
+
+    def count_waiting_claims(self) -> int:
+        """Claims with new email. Fewer than the emails, because a claim can have several and some match no claim."""
+        return len(email_jobs(self.desk.context, self._team_id)[0])
 
     def progress(self) -> SwarmProgress:
         with self._guard:
@@ -273,10 +280,11 @@ class Swarm:
         with self._guard:
             self._progress = self._progress.evolve(**changes)
 
-    def _work_inbox(self, max_concurrency: int) -> None:
+    def _work_inbox(self, max_concurrency: int, max_claims: int | None) -> None:
         try:
             desk = self._desk(self._llm, self._policies)
             jobs, unmatched = email_jobs(desk.context, self._team_id)
+            jobs = sorted(jobs, key=priority)[:max_claims]
             for email in unmatched:
                 self._store.mark_email_processed(email.email_id, None)
             self._change(unmatched_emails=len(unmatched))

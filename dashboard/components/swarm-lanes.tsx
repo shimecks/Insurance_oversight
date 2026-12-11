@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { agentErrorText, formatCost, formatNumber, formatSeconds } from "@/lib/format";
+import { agentErrorText, formatCost, formatNumber, formatSeconds, plural } from "@/lib/format";
 import type { JobProgress, JobState, SwarmProgress } from "@/lib/types";
 
 import { Icon, type IconName } from "./icons";
@@ -60,7 +60,10 @@ export function SwarmLanes({ run, names }: { run: SwarmProgress; names: Record<s
 
   return (
     <section aria-labelledby="run" className={styles.run}>
-      <h2 id="run">{run.running ? "This run" : "Latest run"}, up to {run.max_concurrency} at once</h2>
+      <h2 id="run">
+        {run.running ? "This run" : "Latest run"}
+        {run.jobs.length > 0 && `: ${plural(run.jobs.length, "claim")}`}, up to {plural(run.max_concurrency, "agent")} at once
+      </h2>
       <dl className={styles.figures}>
         {figures.map(([label, value]) => (
           <div key={label}><dt>{label}</dt><dd>{value}</dd></div>

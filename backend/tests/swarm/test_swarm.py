@@ -138,6 +138,19 @@ def test_urgent_claims_go_first_and_the_same_job_is_queued_once(context):
     assert any(urgent) and urgent == sorted(urgent, reverse=True)
 
 
+def test_a_run_can_take_only_some_claims_and_leaves_the_rest(swarm, context):
+    jobs, _ = email_jobs(context, TEAM_ID)
+    urgent = {job.claim_id for job in jobs if job.urgent}
+    count = len(urgent) + 1
+    assert swarm.count_waiting_claims() == len(jobs) > count
+    first = {job.claim_id for job in swarm.run_inbox(5, count).jobs}
+    assert len(first) == count and urgent < first
+    assert swarm.count_waiting_claims() == len(jobs) - count
+    assert swarm.history()[0].claims == count
+    second = {job.claim_id for job in swarm.run_inbox(5).jobs}
+    assert first | second == {job.claim_id for job in jobs} and not first & second
+
+
 def test_follow_ups_are_sent_once_a_day(swarm, context):
     jobs = follow_up_jobs(context, TEAM_ID)
     results = swarm.send_follow_ups()

@@ -94,7 +94,7 @@ The job queue and claim lock are interfaces only. Step 6 writes the working vers
 
 ## Step 3. Dashboard and its API
 
-**Status:** built on `worktree-dashboard`. All 439 backend tests pass, including the merged work from steps 1, 2 and 4 (December 10, 2026). The dashboard passes its lint and type checks, but has no automated tests of its own. Its pages were checked by hand in Chrome.
+**Status:** built on `worktree-dashboard`. All 567 backend tests pass, including the merged work from `main` (December 10, 2026). The dashboard passes its lint and type checks, but has no automated tests of its own. Its pages were checked by hand in Chrome.
 
 **Done when:** "Manager can advance time and see claims go stale and escalate." A test checks this on the demo dataset: advancing 14 days takes at least three claims from on track to due soon, stale and escalated, with the manager alert on each timeline.
 
@@ -107,6 +107,7 @@ The job queue and claim lock are interfaces only. Step 6 writes the working vers
 | Response formats, and the code that fills them | `backend/claims/api/schemas.py`, `views.py` |
 | Pipeline, claim, handlers and limits pages | `dashboard/app/` |
 | Added after step 4: the Agent activity panel on the claim page, and an inbox page that lists waiting emails and adds new ones | `dashboard/components/agent-activity.tsx`, `dashboard/app/inbox/` |
+| Added later: opening a timeline event shows the real email, the agent's draft next to what was sent if a person edited it, and each AI call's instructions, facts and answer | `backend/claims/api/event.py`, `dashboard/components/timeline.tsx`, `event-panel.tsx`, `trace-data.tsx` |
 | Clock bar and role switcher, shown on every page | `dashboard/components/`, `dashboard/app/layout.tsx` |
 
 ### How to use it
@@ -120,6 +121,7 @@ For later steps:
 - Every status and reason comes from `assess`. The API and dashboard apply no business rules of their own.
 - `dashboard/lib/types.ts` mirrors `schemas.py`. Change both together.
 - Advancing the clock also sends that day's follow-ups, through the swarm.
+- A timeline event records the ID of its Langfuse trace, because run keys repeat after a demo reset. Emails and drafts come from the database, so they show even when Langfuse is off.
 
 ### Choices the plan didn't settle
 
@@ -130,7 +132,8 @@ For later steps:
 
 ### Not covered
 
-- The claim page lists emails in the timeline by subject. It doesn't show their full text.
+- Events recorded before this feature, and the demo's own history, have no trace. The page says so.
+- The event page was checked with one real AI run, but its trace was read from memory, not from Langfuse. Check it once with real Langfuse keys.
 - The role switcher is not access control. The API returns every claim on the team to anyone who can reach it.
 - The Agent activity panel has been checked only with sample data, because this worktree has no Langfuse keys. Check it once with a real run.
 

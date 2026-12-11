@@ -517,8 +517,8 @@ def retry_claim(claim_id: str, store: Store, swarm: CurrentSwarm) -> Conversatio
 @app.get("/swarm")
 def read_swarm(store: Store, swarm: CurrentSwarm) -> SwarmView:
     return SwarmView(
-        model=model_name(), waiting_emails=len(store.list_new_emails()), current=swarm.progress(),
-        history=swarm.history(),
+        model=model_name(), waiting_emails=len(store.list_new_emails()),
+        waiting_claims=swarm.count_waiting_claims(), current=swarm.progress(), history=swarm.history(),
     )
 
 
@@ -527,7 +527,7 @@ def run_swarm(request: StartSwarm, store: Store, swarm: CurrentSwarm) -> SwarmVi
     """Start one agent for each claim with new email. Poll `GET /swarm` to follow them."""
     if not store.list_new_emails():
         raise HTTPException(409, "The inbox is empty, so there is nothing to do")
-    if not swarm.start_inbox(request.max_concurrency):
+    if not swarm.start_inbox(request.max_concurrency, request.max_claims):
         raise HTTPException(409, "A run is already going")
     return read_swarm(store, swarm)
 

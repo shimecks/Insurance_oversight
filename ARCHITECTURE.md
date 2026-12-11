@@ -125,7 +125,7 @@ Code decides who approves, not the LLM. An email sends automatically only when a
 - The claim is not in stage 8, 9 or 10.
 - The recipient is already a verified contact on the claim.
 
-**Notes for the handler stay out of the email.** When the agent doesn't know something, it writes a separate note that only the handler sees. An email that still has text in square brackets can't be approved or sent.
+**Notes for the handler stay out of the email.** When the agent doesn't know something, it writes a separate note that only the handler and the manager see. An email that still has text in square brackets can't be approved or sent.
 
 Limits: no replies to out-of-office or other automated emails, at most one receipt per claim per day, and an off switch for each team. Every automatic email is recorded in the timeline.
 

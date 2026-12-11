@@ -5,6 +5,11 @@ from threading import Lock
 from claims.models import Job
 
 
+def priority(job: Job) -> tuple:
+    """Sort by this to put urgent claims first, then the oldest."""
+    return not job.urgent, job.created_at, job.key
+
+
 class InProcessJobQueue:
     """The pilot needs a durable queue with many workers, behind the same interface."""
 
@@ -25,7 +30,7 @@ class InProcessJobQueue:
 
     def take(self, limit: int) -> list[Job]:
         with self._guard:
-            self._waiting.sort(key=lambda job: (not job.urgent, job.created_at, job.key))
+            self._waiting.sort(key=priority)
             jobs, self._waiting = self._waiting[:limit], self._waiting[limit:]
             self._taken |= {job.key: job for job in jobs}
             return jobs
