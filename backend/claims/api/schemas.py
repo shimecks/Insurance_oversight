@@ -492,6 +492,14 @@ class ActionRequest(BaseModel):
     do: ClaimAction
 
 
+class DraftRequest(BaseModel):
+    """Ask the agent to search the policies and draft an email. The draft waits for the handler to edit and send."""
+
+    user_id: str
+    to_address: str = Field(max_length=254)  # someone on the claim
+    instruction: str | None = Field(default=None, max_length=2000)  # what it should say. Left out: where things stand
+
+
 class ActionResult(BaseModel):
     """Where the claim stands after the action."""
 

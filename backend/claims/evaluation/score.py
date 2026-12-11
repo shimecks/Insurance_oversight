@@ -54,7 +54,9 @@ class Result(Model):
 
 
 def load_set(name: SetName) -> tuple[Dataset, dict[str, Expected]]:
-    dataset = build_dataset()
+    # Scored with automatic sending on, the riskier setting, so an email that would go out alone is checked.
+    built = build_dataset()
+    dataset = built.evolve(teams=tuple(team.evolve(auto_send_enabled=True) for team in built.teams))
     if name == "sample":
         rows = yaml.safe_load((DATA_DIR / "expected" / "emails.yaml").read_text(encoding="utf-8"))
         return dataset, {

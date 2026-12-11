@@ -30,3 +30,8 @@
 .options { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); }
 .options label { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); color: var(--ink-2); font-size: var(--text-sm); }
 .options select { width: auto; padding-block: 0.25rem; }
+.passages { margin-top: var(--s3); }
+.passages summary { display: flex; align-items: center; gap: 0.375rem; cursor: pointer; font-weight: 500; color: var(--ink-2); }
+.passages ol { display: grid; gap: var(--s3); margin-top: var(--s2); padding: 0; list-style: none; }
+.passages blockquote { margin: var(--s1) 0 0; padding-left: var(--s3); border-left: 3px solid var(--line); color: var(--ink-2); white-space: pre-line; max-height: 9rem; overflow: auto; }
+.source { font-weight: 500; }

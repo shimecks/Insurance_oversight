@@ -27,6 +27,7 @@ READING = {
 }
 
 
+DEMO_TEAM = "team-1"
 NO_NOTES = {"notes_for_handler": []}
 SUGGESTIONS = {
     CoverageSuggestion: {"policy_active": None, "covered": True},
@@ -70,10 +71,18 @@ class FakeLlm:
         return next(facts for asked, facts in reversed(self.asked) if asked is schema)
 
 
+def switch_auto_send_on(path) -> None:
+    """The demo team starts with automatic sending off. Most tests cover the rules for when a team turns it on."""
+    store = ClaimStore(path)
+    store.save_team(store.get_team(DEMO_TEAM).evolve(auto_send_enabled=True))
+    store.close()
+
+
 @pytest.fixture(scope="session")
 def loaded(tmp_path_factory):
     path = tmp_path_factory.mktemp("data") / "claims.db"
     load_dataset(path)
+    switch_auto_send_on(path)
     return path
 
 

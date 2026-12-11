@@ -238,6 +238,14 @@ export type Email = {
   sent_at: string;
 };
 
+/** A passage from the policy documents that the agent searched before writing a draft. */
+export type PolicyPassage = {
+  source: string; // the policy document's file name
+  section: string;
+  text: string;
+  score: number | null; // higher is a closer match
+};
+
 export type DraftToApprove = {
   draft: EmailDraft;
   policyholder_name: string;
@@ -245,6 +253,7 @@ export type DraftToApprove = {
   answers: Email[]; // oldest first
   notes: string[]; // why the manager sent it back, oldest first
   moved_since: boolean; // the claim changed stage after this was written
+  passages: PolicyPassage[]; // what the agent read in the policies before writing it, closest first
 };
 
 export type MoveToConfirm = {

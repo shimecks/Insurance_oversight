@@ -84,6 +84,9 @@ export const getActivity = (claimId: string) => getUnless<ClaimActivity>([503], 
 export const actOnClaim = (claimId: string, userId: string, action: ClaimAction) =>
   send<ActionResult>("POST", `/claims/${id(claimId)}/actions`, { user_id: userId, do: action });
 export const askAgent = (claimId: string) => send<void>("POST", `/claims/${id(claimId)}/agent`);
+/** The agent searches the policies and drafts it in the background. The draft then waits on the claim page. */
+export const askForDraft = (claimId: string, body: { user_id: string; to_address: string; instruction?: string }) =>
+  send<void>("POST", `/claims/${id(claimId)}/draft`, body);
 
 export const decideDraft = (draftId: string, decision: DraftDecision) =>
   send<EmailDraft>("POST", `/drafts/${id(draftId)}/decision`, decision);

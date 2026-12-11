@@ -42,7 +42,7 @@ def test_claims_go_stale_and_escalate_as_time_advances(api):
         assert (before[claim_id], after[claim_id]) == ("on_track", "escalated")
         timeline = api.get(f"/claims/{claim_id}").json()["timeline"]
         alerts = [event["summary"] for event in timeline if event["kind"] == "alert"]
-        assert alerts[0].startswith("Manager alerted")
+        assert any(alert.startswith("Manager alerted") for alert in alerts)  # the handler may have heard first
 
 
 def test_reset_restores_claims_time_and_limits(api):

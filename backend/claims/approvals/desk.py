@@ -12,7 +12,7 @@ from langgraph.types import Command
 from claims import models
 from claims.agent.memory import NewItem, SettledItem
 from claims.agent.notes import find_notes
-from claims.agent.stage_work import documents_complete
+from claims.agent.stage_work import documents_complete, requested_key
 from claims.agent.steps import EmailFacts, Reply, StageProposal
 from claims.agent.tracing import trace_run
 from claims.agent.workflow import PENDING_DRAFTS, RunState, drafted_key, make_draft, record
@@ -149,6 +149,31 @@ class ClaimDesk(Casework):
             )
             self._invoke({"job": job, "draft_ids": [draft.draft_id]}, claim_id, job.key, job.reason.value)
             return self._store.get_draft(draft.draft_id)
+
+    def request_draft(self, claim_id: str, user_id: str, *, to_address: str, instruction: str | None = None) -> Job:
+        """Record what the handler wants the agent to write. Run the job it returns to search the policies and draft it.
+
+        The draft then waits for the handler, like every email the agent writes.
+        """
+        with self._open(claim_id, user_id) as (detail, user):
+            claim = detail.claim
+            contact = next((c for c in claim.contacts if c.email.casefold() == to_address.strip().casefold()), None)
+            if contact is None:
+                raise NotAllowed("Pick someone who is on the claim")
+            instruction = (instruction or "").strip()
+            if find_notes(instruction):
+                raise NotAllowed("Leave square brackets out of the request")
+            job = Job(
+                key=f"{claim_id}:{JobReason.REQUESTED_DRAFT}:{uuid4().hex[:12]}", claim_id=claim_id,
+                team_id=claim.team_id, reason=JobReason.REQUESTED_DRAFT, created_at=self._now,
+            )
+            asked = f": {instruction}" if instruction else ""
+            record(
+                self.context, claim, requested_key(job.key), self._now, TimelineKind.NOTE, user.user_id,
+                f"Asked the agent to draft an email to {contact.name}{asked}",
+                data={"request": job.key, "to_address": contact.email, "instruction": instruction},
+            )
+            return job
 
     def decide_move(self, claim_id: str, proposal_key: str, user_id: str, *, approved: bool) -> Claim:
         """Confirm or decline a stage move the agent proposed. The rules are checked again, so this can fail."""

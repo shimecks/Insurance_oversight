@@ -108,6 +108,8 @@ The agent prepares the work. A person records every finding, and the claim moves
 
 ## Email approval
 
+**Every email waits for a person by default.** Each team starts with automatic sending off, so every email the agent writes appears on the claim page for the handler to edit and send. A plain receipt isn't written at all, because the handler's reply shows we got the email, and a claimant who goes quiet raises an alert for the handler instead of an automatic follow-up. The manager can turn automatic sending on for the team on the Sent page. The table below is what happens then.
+
 | Email | Who approves |
 |---|---|
 | Receipt for an email or document | Nobody, sends automatically |
@@ -235,6 +237,10 @@ To answer "what do you still need?":
 4. Search adds the policy passages that explain how to get or send them. LLM 3 writes the email from these facts only.
 
 Search never decides what is missing. Answers to other questions use the same search but follow the normal email approval rules, so they go to the handler.
+
+**A draft on request.** On the claim page, the handler can ask the agent to draft an email to anyone on the claim, with an optional note on what it should say. The agent searches the policies with that note, or with the claim's stage when there is none, and writes the email from the claim, its brief, its open items, the person's last email and the passages it found. It is always a written email, so it waits for the handler, and the manager too when the rules say so. Asking again replaces a requested draft nobody has sent. The request is recorded on the timeline.
+
+**Every draft shows its sources.** A draft written after a policy search shows the passages the agent used next to it, wherever a person approves it, so they can check what it relied on.
 
 This needs two additions from other steps: the claim record stores its circumstances (step 1), and each document has a `verification` of verified, pending or rejected (step 2).
 

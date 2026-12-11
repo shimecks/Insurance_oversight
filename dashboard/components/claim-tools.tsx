@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { actOnClaim } from "@/app/actions";
+import { actOnClaim, askForDraft } from "@/app/actions";
 import { humanize, WAITING_LABEL } from "@/lib/format";
 import type { ActionResult, ClaimAction, ClaimDetail, HandlerRow, WaitingOn } from "@/lib/types";
 
@@ -12,7 +12,7 @@ import { Choice, LongTextField, TextField } from "./fields";
 import { Icon } from "./icons";
 import { useDecision } from "./use-decision";
 
-type Tool = "email" | "note" | "assign";
+type Tool = "draft" | "email" | "note" | "assign";
 type Act = (action: ClaimAction, done: string | ((result: ActionResult) => string)) => void;
 type Props = {
   claimId: string;
@@ -33,6 +33,12 @@ export function ClaimTools({ claimId, userId, isManager, handlerId, contacts, ha
       if (!outcome.error) setOpen(null);
       return outcome;
     }, done);
+  const draft: DraftAsk = (to, instruction) =>
+    decide(async () => {
+      const outcome = await askForDraft(claimId, { user_id: userId, to_address: to, instruction: instruction || undefined });
+      if (!outcome.error) setOpen(null);
+      return outcome;
+    }, "The agent is searching the policies. Its draft appears under Next step");
   const toggle = (tool: Tool) => ({
     className: "button",
     onClick: () => setOpen(open === tool ? null : tool),
@@ -46,6 +52,7 @@ export function ClaimTools({ claimId, userId, isManager, handlerId, contacts, ha
           <button {...toggle("assign")}><Icon name="person" /> Give to another handler</button>
         ) : (
           <>
+            <button {...toggle("draft")}><Icon name="note" /> Draft an email with the agent</button>
             <button {...toggle("email")}><Icon name="mailbox" /> Write an email</button>
             <button {...toggle("note")}><Icon name="note" /> Log a call or note</button>
           </>
@@ -61,6 +68,7 @@ export function ClaimTools({ claimId, userId, isManager, handlerId, contacts, ha
               pending={pending}
             />
           )}
+          {open === "draft" && <DraftTool contacts={contacts} ask={draft} pending={pending} />}
           {open === "email" && <EmailTool contacts={contacts} act={act} pending={pending} />}
           {open === "note" && <NoteTool act={act} pending={pending} />}
           {error && <p role="alert" className="error">{error}</p>}
@@ -71,6 +79,44 @@ export function ClaimTools({ claimId, userId, isManager, handlerId, contacts, ha
 }
 
 type ToolProps = { act: Act; pending: boolean };
+type DraftAsk = (to: string, instruction: string) => void;
+
+/** The agent searches the policy documents, then drafts the email. It waits on this page to be edited and sent. */
+function DraftTool({ contacts, ask, pending }: { contacts: Props["contacts"]; ask: DraftAsk; pending: boolean }) {
+  const [to, setTo] = useState(contacts[0]?.email ?? "");
+  const [instruction, setInstruction] = useState("");
+  return (
+    <form
+      className={styles.form}
+      onSubmit={(event) => {
+        event.preventDefault();
+        ask(to, instruction.trim());
+      }}
+    >
+      <div className="field">
+        <label htmlFor="draft-to">To</label>
+        <select id="draft-to" value={to} onChange={(event) => setTo(event.target.value)}>
+          {contacts.map((contact) => (
+            <option key={contact.email} value={contact.email}>{contact.name}, {contact.email}</option>
+          ))}
+        </select>
+      </div>
+      <LongTextField
+        label="What should it say? (optional)"
+        hint="Leave it empty for an update on where the claim stands. The agent never promises an amount or outcome."
+        rows={4}
+        value={instruction}
+        onChange={setInstruction}
+      />
+      <div className="row">
+        <button className="button primary" disabled={pending || !to}>
+          {pending ? "Starting…" : "Search the policies and draft it"}
+        </button>
+        <span className="note">Nothing is sent until you approve it.</span>
+      </div>
+    </form>
+  );
+}
 
 function EmailTool({ contacts, act, pending }: ToolProps & Pick<Props, "contacts">) {
   const [to, setTo] = useState(contacts[0]?.email ?? "");

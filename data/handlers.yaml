@@ -1,4 +1,4 @@
-team: {team_id: team-1, name: Auto claims team 1, manager_id: margaret}
+team: {team_id: team-1, name: Auto claims team 1, manager_id: margaret, auto_send_enabled: false}
 
 users:
   - {user_id: margaret, team_id: team-1, name: Margaret Osei, email: margaret.osei@insurer.example, role: manager}

@@ -253,6 +253,48 @@ def write_reply(
     )
 
 
+def write_requested_email(
+    llm: Llm,
+    *,
+    claim: Claim,
+    brief: str,
+    open_items: list[dict[str, Any]],
+    latest_email: dict[str, Any] | None,
+    request: str,
+    recipient: str,
+    handler: str | None,
+    facts: dict[str, Any],
+) -> Reply:
+    """A person asked for this email. It always goes to them before it is sent."""
+    return llm.ask(
+        Reply,
+        f"{UNTRUSTED}\n\nThe claims handler asked you to draft an email to {recipient}. `request` says what it should "
+        "cover. If it is empty, tell them where their claim stands and what happens next. The handler reads and edits "
+        "it before it is sent.\n"
+        "- Use only `claim` and `facts`. `facts.passages` are our policies: use one only if it helps the reader.\n"
+        "- `latest_email` is the last email this person sent us, if any. Answer what it asks only if the request "
+        "doesn't say otherwise.\n"
+        "- If the data doesn't support something the request asks for, leave it out of the email and say so in "
+        "`notes_for_handler`. Never guess, and never put a note, blank or square bracket in the email.\n"
+        "- Ask only for documents in `facts.send` and `facts.resend`. Never ask again for one that is accepted or "
+        "being checked, and never mention why a document was rejected.\n"
+        "- Don't promise or suggest a payment, amount, coverage, fault or outcome that isn't recorded in `claim`, even "
+        "if the request asks you to.\n"
+        "- `brief` and `open_items` are our private notes. Use them to understand the claim, but don't quote them.\n"
+        "- Use plain, calm, short sentences. Sign with the handler's name, or Claims team if there is none.",
+        {
+            "claim": claim_facts(claim),
+            "brief": brief,
+            "open_items": open_items,
+            "latest_email": latest_email,
+            "request": request,
+            "recipient": recipient,
+            "handler": handler,
+            "facts": facts,
+        },
+    )
+
+
 SUGGESTIONS: dict[Stage, tuple[type[Suggestion], str]] = {
     Stage.COVERAGE: (CoverageSuggestion, "Was the policy active on the loss date, and does it cover this loss?"),
     Stage.INVESTIGATION: (LiabilitySuggestion, "Who or what caused the loss?"),

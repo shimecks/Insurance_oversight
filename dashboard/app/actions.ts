@@ -94,6 +94,15 @@ export const askAgent = async (claimId: string): Promise<Outcome> =>
     return null;
   }, `The agent didn't start. ${CHECK_API}`);
 
+export const askForDraft = async (
+  claimId: string,
+  request: { user_id: string; to_address: string; instruction?: string },
+): Promise<Outcome> =>
+  attempt(async () => {
+    await api.askForDraft(claimId, request);
+    return null;
+  }, `The agent didn't start. ${CHECK_API}`);
+
 export const readUnmatched = async (emailId: string): Promise<Outcome<NewClaimGuess>> =>
   attempt(() => api.readUnmatched(emailId), `The agent couldn't read this email. ${CHECK_API}`);
 

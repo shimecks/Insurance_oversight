@@ -12,7 +12,7 @@ from langgraph.graph import StateGraph
 from claims.agent import templates
 from claims.agent.memory import item_facts
 from claims.agent.notes import split_notes
-from claims.agent.steps import SUGGESTIONS, suggest_finding, write_letter
+from claims.agent.steps import SUGGESTIONS, email_facts, suggest_finding, write_letter, write_requested_email
 from claims.agent.workflow import (
     AGENT,
     LLM_RETRY,
@@ -23,6 +23,7 @@ from claims.agent.workflow import (
     _document_facts,
     _gather,
     _load,
+    _written_type,
     drafted_key,
     make_draft,
     record,
@@ -34,6 +35,7 @@ from claims.knowledge.search import search
 from claims.models import (
     Claim,
     Contact,
+    Direction,
     Document,
     DraftStatus,
     EmailDraft,
@@ -49,7 +51,7 @@ from claims.models import (
 from claims.rules import letter_due, letter_needs, move_claim
 
 ACKNOWLEDGEMENT_TEMPLATE = "acknowledgement"
-NEEDS_LLM = frozenset({JobReason.NEW_EMAIL, JobReason.SUGGESTION, JobReason.LETTER})
+NEEDS_LLM = frozenset({JobReason.NEW_EMAIL, JobReason.SUGGESTION, JobReason.LETTER, JobReason.REQUESTED_DRAFT})
 FINDING = {
     Stage.COVERAGE: lambda claim: claim.coverage_confirmed if claim.policy_active_on_loss_date is not False else False,
     Stage.INVESTIGATION: lambda claim: claim.liability_finding,
@@ -180,10 +182,10 @@ def write_official_letter(state: RunState, runtime: AgentRuntime) -> dict:
     if kind is None or letter_needs(claim) or contact is None:
         return {"draft_ids": []}
     amount = None if kind is EmailType.DENIAL else format_amount(claim.approved_amount)
+    passages = _find_passages(context, f"{kind.replace('_', ' ')} decision, payment and how to appeal")
     letter = write_letter(
         context.llm, claim=claim, kind=kind, amount=amount, recipient=contact.name,
-        handler=detail.handler.name if detail.handler else None,
-        passages=_find_passages(context, f"{kind.replace('_', ' ')} decision, payment and how to appeal"),
+        handler=detail.handler.name if detail.handler else None, passages=passages,
     )
     body, left_in = split_notes(letter.body)
     notes = [*letter.notes_for_handler, *left_in]
@@ -195,14 +197,63 @@ def write_official_letter(state: RunState, runtime: AgentRuntime) -> dict:
         notes=notes, is_letter=True,
     )
     replace_letters(context, claim, keep=draft.draft_id)
-    save_draft(context, claim, draft, job, [])
+    save_draft(context, claim, draft, job, [], passages)
     return {"draft_ids": [draft.draft_id]}
+
+
+def write_requested(state: RunState, runtime: AgentRuntime) -> dict:
+    """LLM step. A person asked for an email: search the policies, then draft it for them to edit and send."""
+    context, job = runtime.context, state["job"]
+    detail = _load(state, context)
+    claim = detail.claim
+    request = next((e for e in detail.timeline if e.key == requested_key(job.key)), None)
+    if request is None or claim.closed_at:
+        return {"draft_ids": []}
+    to_address, instruction = request.data["to_address"], request.data.get("instruction") or ""
+    contact = next((c for c in claim.contacts if c.email.casefold() == to_address.casefold()), None)
+    if contact is None:
+        return {"draft_ids": []}
+    latest = next(
+        (e for e in reversed(detail.emails)
+         if e.direction is Direction.INBOUND and e.from_address.casefold() == to_address.casefold()),
+        None,
+    )
+    question = instruction or f"What happens next for a claim at the {claim.stage.label.lower()} stage?"
+    # As a named step, the passages it finds show up in the trace.
+    gather = RunnableLambda(lambda text: _gather(context, detail, text), name="policy search")
+    facts = gather.invoke(question)
+    reply = write_requested_email(
+        context.llm, claim=claim, brief=detail.brief.text if detail.brief else "",
+        open_items=item_facts(context.store.list_items(claim.claim_id)),
+        latest_email=email_facts(latest) if latest else None, request=instruction, recipient=contact.name,
+        handler=detail.handler.name if detail.handler else None, facts=facts,
+    )
+    body, left_in = split_notes(reply.body)
+    subject = request.data.get("subject") or "Your claim"
+    draft = make_draft(
+        context, claim, job.key, _written_type(reply.type), contact.email, subject, body, template_id=None,
+        reply_to=None, reading=None, notes=[*reply.notes_for_handler, *left_in],
+    )
+    if draft is None:
+        return {"draft_ids": []}
+    # Asking again replaces the last requested draft that nobody has sent.
+    for old in context.store.list_drafts(claim.claim_id):
+        if old.status in PENDING_DRAFTS and old.draft_id.startswith(f"DRF:{claim.claim_id}:{JobReason.REQUESTED_DRAFT}:"):
+            context.store.save_draft(old.evolve(status=DraftStatus.OUTDATED))
+    save_draft(context, claim, draft, job, [], facts["passages"])
+    return {"draft_ids": [draft.draft_id]}
+
+
+def requested_key(job_key: str) -> str:
+    """The timeline event that holds what a person asked the agent to write."""
+    return f"{job_key}:requested"
 
 
 def add_stage_work(graph: StateGraph, then: str) -> dict[JobReason, str]:
     """Add these steps to a graph. Returns the first step for each kind of job."""
     for step, retry in (
         (acknowledge, None), (request_documents, None), (suggest, LLM_RETRY), (write_official_letter, LLM_RETRY),
+        (write_requested, LLM_RETRY),
     ):
         graph.add_node(step.__name__, step, retry_policy=retry)
         graph.add_edge(step.__name__, then)
@@ -212,6 +263,7 @@ def add_stage_work(graph: StateGraph, then: str) -> dict[JobReason, str]:
         JobReason.SUGGESTION: "suggest",
         JobReason.LETTER: "write_official_letter",
         JobReason.HANDLER_EMAIL: then,
+        JobReason.REQUESTED_DRAFT: "write_requested",
     }
 
 

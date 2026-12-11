@@ -24,6 +24,15 @@ from claims.models import (
 PROPOSED = {MoveRoute.HANDLER_CONFIRMS.value, MoveRoute.HUMAN_REVIEW.value}
 
 
+class PolicyPassage(Model):
+    """A passage from the policy documents that the agent searched before writing a draft."""
+
+    source: str  # the policy document's file name
+    section: str
+    text: str
+    score: float | None = None  # higher is a closer match
+
+
 class DraftToApprove(Model):
     draft: EmailDraft
     policyholder_name: str
@@ -31,6 +40,7 @@ class DraftToApprove(Model):
     answers: tuple[Email, ...]  # the emails it replies to, oldest first
     notes: tuple[str, ...]  # why the manager sent it back, oldest first
     moved_since: bool = False  # the claim changed stage after this was written, so it may no longer fit
+    passages: tuple[PolicyPassage, ...] = ()  # what the agent read in the policies before writing it, closest first
 
 
 class MoveToConfirm(Model):
@@ -129,4 +139,5 @@ def draft_to_approve(detail: ClaimDetail, draft: EmailDraft) -> DraftToApprove:
         notes=[e.data["note"] for e in about if e.kind is TimelineKind.APPROVAL and e.data.get("note")],
         moved_since=written is not None
         and any(e.kind is TimelineKind.STAGE_MOVED for e in detail.timeline[written + 1:]),
+        passages=detail.timeline[written].data.get("passages", []) if written is not None else [],
     )

@@ -90,6 +90,7 @@ class RunState(TypedDict, total=False):
     covers_event: str | None  # the last event the new brief includes
     proposal: StageProposal | None
     reply: Reply | None  # written by the LLM, so it always needs a person
+    passages: list[dict[str, Any]]  # the policy passages the reply was written from
     draft_ids: list[str]
 
 
@@ -253,6 +254,7 @@ def write(state: RunState, runtime: AgentRuntime) -> dict:
 
     # As a named step, the passages it finds show up in the trace.
     gather = RunnableLambda(lambda question: _gather(context, detail, question), name="policy search")
+    facts = gather.invoke("\n".join(questions))
     reply = write_reply(
         context.llm,
         claim=detail.claim,
@@ -261,9 +263,9 @@ def write(state: RunState, runtime: AgentRuntime) -> dict:
         emails=[email_facts(e) for e in [*earlier, *(e for e, _ in new)]],
         recipient=contact.name if contact else email.from_address,
         handler=detail.handler.name if detail.handler else None,
-        facts=gather.invoke("\n".join(questions)),
+        facts=facts,
     )
-    return {"reply": reply}
+    return {"reply": reply, "passages": facts["passages"]}
 
 
 def save_drafts(state: RunState, runtime: AgentRuntime) -> dict:
@@ -286,7 +288,10 @@ def save_drafts(state: RunState, runtime: AgentRuntime) -> dict:
         )
         # A receipt that needs approval is dropped, because the handler answers the email anyway.
         if draft and (draft.route is EmailRoute.SEND or email_type is not EmailType.RECEIPT):
-            save_draft(context, detail.claim, draft, state["job"], covered if name == "reply" else [])
+            save_draft(
+                context, detail.claim, draft, state["job"], covered if name == "reply" else [],
+                state.get("passages", []) if name == "reply" else [],
+            )
             draft_ids.append(draft.draft_id)
             return draft.route
         return EmailRoute.DO_NOT_SEND
@@ -513,8 +518,11 @@ def make_draft(
     )
 
 
-def save_draft(context: AgentContext, claim: Claim, draft: EmailDraft, job: Job, answers: list[str]) -> None:
-    """Also records which run made the draft, so an approval can wake that run, and which emails it answers."""
+def save_draft(
+    context: AgentContext, claim: Claim, draft: EmailDraft, job: Job, answers: list[str],
+    passages: Sequence[Mapping[str, Any]] = (),
+) -> None:
+    """Also records which run made the draft, which emails it answers and which policy passages it was written from."""
     approver = "no approval needed" if draft.route is EmailRoute.SEND else "the handler approves it"
     record(
         context, claim, drafted_key(draft.draft_id), draft.created_at, TimelineKind.NOTE, AGENT,
@@ -522,8 +530,14 @@ def save_draft(context: AgentContext, claim: Claim, draft: EmailDraft, job: Job,
         data={
             "draft_id": draft.draft_id, "route": draft.route.value, "run": job.key, "answers": answers,
             "subject": draft.subject, "body": draft.body,  # a person's edits replace the draft's own text
+            "passages": [source_passage(p) for p in passages],
         },
     )
+
+
+def source_passage(passage: Mapping[str, Any]) -> dict[str, Any]:
+    """What a person needs to check a passage: where it comes from and what it says."""
+    return {key: passage[key] for key in ("source", "section", "text", "score") if key in passage}
 
 
 def drafted_key(draft_id: str) -> str:

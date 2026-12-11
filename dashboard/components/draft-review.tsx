@@ -5,7 +5,7 @@ import { useId, useState, useTransition } from "react";
 
 import { decideDraft } from "@/app/actions";
 import { humanize, plural, WAITING_LABEL } from "@/lib/format";
-import type { DraftStatus, DraftToApprove, Person, WaitingOn } from "@/lib/types";
+import type { DraftStatus, DraftToApprove, Person, PolicyPassage, WaitingOn } from "@/lib/types";
 
 import styles from "./draft-review.module.css";
 import { Icon } from "./icons";
@@ -98,6 +98,7 @@ export function DraftReview({ item, reviewers, next }: Props) {
         {item.notes.map((text, index) => (
           <p key={index} className={styles.sentBack}><strong>The manager sent it back:</strong> {text}</p>
         ))}
+        {item.passages.length > 0 && <Passages passages={item.passages} />}
       </div>
 
       {mode === "edit" ? (
@@ -231,3 +232,26 @@ export function DraftReview({ item, reviewers, next }: Props) {
     </article>
   );
 }
+
+/** What the agent read in the policy documents before it wrote the draft, so a person can check it. */
+function Passages({ passages }: { passages: PolicyPassage[] }) {
+  return (
+    <details className={styles.passages}>
+      <summary>
+        <Icon name="note" size={14} /> The agent searched the policies and used {plural(passages.length, "passage")}
+      </summary>
+      <ol>
+        {passages.map((passage) => (
+          <li key={`${passage.source}:${passage.section}`}>
+            <p className={styles.source}>
+              {passage.section} <span className="note">in {policyName(passage.source)}</span>
+            </p>
+            <blockquote>{passage.text}</blockquote>
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
+const policyName = (file: string) => humanize(file.replace(/\.md$/, "").replaceAll("-", " "));

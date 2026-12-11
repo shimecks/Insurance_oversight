@@ -184,3 +184,4 @@ class JobReason(StrEnum):
     SUGGESTION = "suggestion"
     LETTER = "letter"
     HANDLER_EMAIL = "handler_email"  # the handler wrote it, so the agent only sends it
+    REQUESTED_DRAFT = "requested_draft"  # a person asked the agent to search the policies and draft an email

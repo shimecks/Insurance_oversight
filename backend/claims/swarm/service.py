@@ -19,7 +19,7 @@ from claims.agent.tracing import send_traces
 from claims.approvals import ClaimDesk, DeskContext, SimulatedMailer, open_checkpointer
 from claims.data import ClaimStore
 from claims.knowledge.search import load_index
-from claims.models import Email, Job, Model, Stage
+from claims.models import Email, Job, JobReason, Model, Stage
 from claims.rules import SimulatedClock, SystemClock, load_config
 from claims.swarm.dispatcher import DEFAULT_CONCURRENCY, Dispatcher, JobResult, Watcher
 from claims.swarm.jobs import email_jobs, follow_up_jobs
@@ -159,6 +159,14 @@ class Swarm:
         self._start(claim_id, again=again)
         return True
 
+    def draft_email(self, claim_id: str, user_id: str, *, to_address: str, instruction: str | None = None) -> None:
+        """Have the agent search the policies and draft an email, in the background. It waits for the handler.
+
+        Raises `NotAllowed` at once if this person can't ask for one.
+        """
+        job = self.desk.request_draft(claim_id, user_id, to_address=to_address, instruction=instruction)
+        self._start(claim_id, first=job)
+
     def read_new_claim(self, email: Email) -> NewClaimFacts:
         """What an unmatched email says about a loss, to fill in the form for a new claim."""
         return read_new_claim(self._llm, email)
@@ -211,18 +219,21 @@ class Swarm:
             self._progress = SwarmProgress(running=True, started_at=SystemClock().now(), max_concurrency=max_concurrency)
             return True
 
-    def _start(self, claim_id: str, *, emails: bool = False, again: bool = False) -> None:
+    def _start(self, claim_id: str, *, emails: bool = False, again: bool = False, first: Job | None = None) -> None:
         with self._guard:
             self._waking[claim_id] += 1
             self._woken[claim_id] = ClaimWork(state="working")
-        Thread(target=self._work_claim, args=(claim_id, emails, again), daemon=True).start()
+        Thread(target=self._work_claim, args=(claim_id, emails, again, first), daemon=True).start()
 
-    def _work_claim(self, claim_id: str, emails: bool, again: bool) -> None:
+    def _work_claim(self, claim_id: str, emails: bool, again: bool, first: Job | None = None) -> None:
         error = None
 
         def next_one() -> Job | None:
-            """New emails first, then what the claim's stage calls for."""
-            nonlocal again
+            """The job a person asked for, then new emails, then what the claim's stage calls for."""
+            nonlocal again, first
+            if first:
+                job, first = first, None
+                return job
             context = self.desk.context
             # Another agent may have taken the same email. Then there is no job left, and nothing to do.
             found = next((j for j in email_jobs(context, self._team_id)[0] if j.claim_id == claim_id), None) if emails else None
@@ -244,6 +255,8 @@ class Swarm:
                 if monotonic() > give_up_at:
                     error = "ClaimBusy"
                     break
+                if job.reason is JobReason.REQUESTED_DRAFT:
+                    first = job  # nothing else would find it again
                 sleep(BUSY_RETRY_SECONDS)
         except Exception as problem:
             log.exception("The agent could not start on %s", claim_id)

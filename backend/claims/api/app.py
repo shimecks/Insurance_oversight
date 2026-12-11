@@ -28,6 +28,7 @@ from claims.api.schemas import (
     Conversation,
     DocumentDecision,
     DraftDecision,
+    DraftRequest,
     EventRecord,
     EventTrace,
     FileEmail,
@@ -171,6 +172,13 @@ def ask_agent(claim_id: str, store: Store, swarm: CurrentSwarm) -> None:
     _open_claim(store, claim_id)
     if not swarm.continue_claim(claim_id, again=True):
         raise HTTPException(409, "There is nothing for the agent to do on this claim now")
+
+
+@app.post("/claims/{claim_id}/draft", status_code=202)
+def ask_for_draft(claim_id: str, request: DraftRequest, store: Store, swarm: CurrentSwarm) -> None:
+    """Have the agent search the policies and draft an email, in the background. Read the claim to see it."""
+    _open_claim(store, claim_id)
+    swarm.draft_email(claim_id, request.user_id, to_address=request.to_address, instruction=request.instruction)
 
 
 @app.get("/claims/{claim_id}/activity")
