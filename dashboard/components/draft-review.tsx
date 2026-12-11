@@ -90,9 +90,9 @@ export function DraftReview({ item, reviewers, next }: Props) {
         </ul>
         {draft.handler_notes.length > 0 && (
           <div className={styles.notes}>
-            <h3><Icon name="note" size={14} /> Notes for you</h3>
+            <h3><Icon name="note" size={14} /> {forManager ? "Notes for the handler" : "Notes for you"}</h3>
             <ul>{draft.handler_notes.map((text) => <li key={text}>{text}</li>)}</ul>
-            <p className="note">Only you see these. They are not part of the email.</p>
+            <p className="note">Only your team sees these. They are not part of the email.</p>
           </div>
         )}
         {item.notes.map((text, index) => (

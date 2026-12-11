@@ -121,8 +121,6 @@ def draft_to_approve(detail: ClaimDetail, draft: EmailDraft) -> DraftToApprove:
     about = [e for e in detail.timeline if e.data.get("draft_id") == draft.draft_id]
     written = next((place for place, e in enumerate(detail.timeline) if e.key == drafted_key(draft.draft_id)), None)
     answers = detail.timeline[written].data["answers"] if written is not None else []
-    if draft.status is DraftStatus.AWAITING_MANAGER:
-        draft = draft.evolve(handler_notes=())  # meant for the handler only
     return DraftToApprove(
         draft=draft,
         policyholder_name=detail.claim.policyholder_name,

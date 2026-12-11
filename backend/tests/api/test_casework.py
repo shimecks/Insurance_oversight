@@ -257,7 +257,7 @@ def test_the_handlers_own_email_follows_the_approval_rules(claim):
     late.approve(body="About your appeal, kindly")
 
 
-def test_notes_never_reach_the_email_or_the_manager(claim, llm):
+def test_notes_reach_the_manager_but_never_the_email(claim, llm):
     found = claim(8)
     llm.readings["I appeal."] = {"appeals_decision": True, "sensitive_topics": ["coverage"]}
     llm.reply = {"type": "appeal", "body": "We have it. [Handler: check the photos]", "notes_for_handler": ["Call them"]}
@@ -270,7 +270,12 @@ def test_notes_never_reach_the_email_or_the_manager(claim, llm):
     assert refused.status_code == 409 and "square brackets" in refused.json()["detail"]
     assert found.api.post(url, json={"user_id": found.handler, "approved": True}).json()["status"] == "awaiting_manager"
     [waiting] = found.api.get("/queue", params={"user_id": MANAGER}).json()["drafts"]
-    assert waiting["draft"]["handler_notes"] == []
+    assert waiting["draft"]["handler_notes"] == ["Call them", "check the photos"]
+    approved = found.api.post(url, json={"user_id": MANAGER, "approved": True})
+    assert approved.json()["status"] == "sent"
+    messages = found.api.get(f"/mailbox/{draft['claim_id']}").json()["messages"]
+    [email] = [m for m in messages if m["body"].startswith("We have it.")]
+    assert "Call them" not in str(email) and "check the photos" not in str(email)
 
 
 def test_the_queue_lists_each_persons_steps(desk_api):
