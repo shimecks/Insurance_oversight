@@ -4,6 +4,8 @@ import json
 import os
 from contextvars import ContextVar
 from dataclasses import dataclass
+from pathlib import Path
+from threading import Lock
 from typing import Any, Protocol
 
 from dotenv import find_dotenv, load_dotenv
@@ -22,6 +24,47 @@ PAYMENT_REQUIRED = 402
 
 class OutOfCredit(Exception):
     """The LLM provider refused a call because the account's credit is too low."""
+
+
+class DemoBudgetSpent(OutOfCredit):
+    """The public demo has spent its AI budget, so the agent is switched off."""
+
+
+# A call whose cost the provider didn't report counts as this much, so the cap can only be reached early.
+UNREPORTED_CALL_COST_USD = 0.01
+
+
+class SpendMeter:
+    """Total LLM spend, kept in a file so it survives restarts. Every agent in the program shares it."""
+
+    _lock = Lock()
+
+    def __init__(self, path: Path, limit_usd: float):
+        self.path = path
+        self.limit_usd = limit_usd
+
+    def spent(self) -> float:
+        try:
+            return float(json.loads(self.path.read_text())["spent_usd"])
+        except (FileNotFoundError, KeyError, ValueError):
+            return 0.0
+
+    def check(self) -> None:
+        if self.spent() >= self.limit_usd:
+            raise DemoBudgetSpent(f"The demo's ${self.limit_usd:.2f} AI budget is used up")
+
+    def add(self, cost_usd: float) -> None:
+        with self._lock:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self.path.write_text(json.dumps({"spent_usd": round(self.spent() + cost_usd, 6)}))
+
+
+def spend_meter() -> SpendMeter | None:
+    """The demo's meter, or None when `DEMO_SPEND_LIMIT_USD` isn't set, as on a developer's machine."""
+    load_dotenv(find_dotenv())
+    if not (limit := os.environ.get("DEMO_SPEND_LIMIT_USD")):
+        return None
+    return SpendMeter(Path(os.environ.get("DEMO_SPEND_FILE", "demo_spend.json")), float(limit))
 
 
 @dataclass
@@ -51,12 +94,17 @@ class ChatLlm:
     def ask[T: BaseModel](self, schema: type[T], instructions: str, facts: dict[str, Any]) -> T:
         # Facts are sent as JSON, so text inside an email can't pose as part of the instructions.
         messages = [("system", instructions), ("human", json.dumps(facts, ensure_ascii=False, default=str))]
+        meter = spend_meter()
+        if meter:
+            meter.check()
         try:
             answer = self._model.with_structured_output(schema, method="json_schema", include_raw=True).invoke(messages)
         except Exception as error:
             if getattr(error, "status_code", None) == PAYMENT_REQUIRED:
                 raise OutOfCredit("Add credit to the LLM provider's account") from error
             raise
+        if meter:
+            meter.add(_cost(answer["raw"]) or UNREPORTED_CALL_COST_USD)
         _add_usage(answer["raw"])
         if answer["parsing_error"]:
             raise answer["parsing_error"]
@@ -69,7 +117,11 @@ def _add_usage(message: Any) -> None:
     if (usage := _usage.get()) is None:
         return
     usage.tokens += (message.usage_metadata or {}).get("total_tokens", 0)
-    usage.cost_usd += (message.response_metadata.get("token_usage") or {}).get("cost") or 0
+    usage.cost_usd += _cost(message)
+
+
+def _cost(message: Any) -> float:
+    return (message.response_metadata.get("token_usage") or {}).get("cost") or 0
 
 
 def model_name() -> str:

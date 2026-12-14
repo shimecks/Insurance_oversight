@@ -127,6 +127,7 @@ export const formatPercent = (share: number) => `${Math.round(share * 100)}%`;
 
 const AGENT_ERROR: Record<string, string> = {
   OutOfCredit: "The AI model's account is out of credit. Add credit, then try again.",
+  DemoBudgetSpent: "This demo's AI budget is used up, so the agent is off. Everything else still works.",
   ClaimBusy: "Someone else was working on this claim the whole time. Try again in a few minutes.",
 };
 

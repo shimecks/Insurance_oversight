@@ -1,0 +1,37 @@
+# Public demo of Claims Oversight. See deploy/README.md.
+app = "shime-claims-oversight"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  CLAIMS_DB = "/data/claims.db"
+  DEMO_SPEND_FILE = "/data/demo_spend.json"
+  # The whole demo may spend this much on the LLM, ever. Below $1 to leave room for calls already running.
+  DEMO_SPEND_LIMIT_USD = "0.90"
+  # Each swarm run works at most this many claims.
+  DEMO_MAX_CLAIMS = "5"
+
+[mounts]
+  source = "claims_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Scale to zero when nobody is looking. The first visit after that waits a few seconds.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[http_service.checks]]
+  grace_period = "60s"
+  interval = "30s"
+  method = "GET"
+  timeout = "10s"
+  path = "/"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"

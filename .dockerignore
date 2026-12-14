@@ -1,0 +1,13 @@
+.env
+.env.*
+.git
+.claude
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/node_modules
+dashboard/.next
+backend/tests
+backend/claims/knowledge/.index
+*.db
+*.db-*

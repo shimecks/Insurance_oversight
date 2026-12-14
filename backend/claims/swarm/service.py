@@ -1,6 +1,7 @@
 """The running system: one place for the API to start the swarm, follow it, and reach the approval desk."""
 
 import logging
+import os
 from collections import Counter
 from collections.abc import Callable
 from functools import cached_property
@@ -113,6 +114,8 @@ class Swarm:
 
         `max_claims` takes only that many claims, urgent first. The rest stay in the inbox for the next run.
         """
+        if cap := int(os.environ.get("DEMO_MAX_CLAIMS") or 0):  # the public demo spends its budget slowly
+            max_claims = min(max_claims or cap, cap)
         if not self._begin(max_concurrency):
             return False
         Thread(target=self._work_inbox, args=(max_concurrency, max_claims), daemon=True).start()

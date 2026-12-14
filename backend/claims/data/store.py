@@ -1,5 +1,6 @@
 """Reads and writes claims. Other code calls this and writes no SQL of its own."""
 
+import os
 from collections.abc import Iterable
 from datetime import UTC
 from pathlib import Path
@@ -11,7 +12,8 @@ from claims.data import tables as t
 from claims.data.views import ClaimDetail, ClaimSummary, Dataset, ResponseTime, Simulation
 from claims.models import Claim, ClaimBrief, Direction, Document, Email, EmailDraft, Model, OpenItem, Role, Team, TimelineEvent, User
 
-DEFAULT_PATH = Path(__file__).parents[3] / "data" / "claims.db"
+# `CLAIMS_DB` moves it, as the hosted demo does onto its volume. `runs.db` always sits beside it.
+DEFAULT_PATH = Path(os.environ.get("CLAIMS_DB") or Path(__file__).parents[3] / "data" / "claims.db")
 
 
 def _row(model: Model, **columns) -> dict:

@@ -17,6 +17,7 @@ from claims.agent.llm import model_name
 from claims.agent.matching import find_claim_id
 from claims.agent.workflow import PENDING_DRAFTS
 from claims.api.casework import do_action
+from claims.api.demo import router as demo_router
 from claims.api.event import event_record, linked_traces, read_traces
 from claims.api.mailbox import conversation, mailbox_entry, next_subject
 from claims.api.schemas import (
@@ -81,6 +82,7 @@ from claims.swarm.service import Swarm
 log = logging.getLogger(__name__)
 app = FastAPI(title="Claims oversight")
 _changing = Lock()  # two clock changes at once could skip or repeat a day
+app.include_router(demo_router)
 
 
 def get_path() -> Path:

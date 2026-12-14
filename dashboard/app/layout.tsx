@@ -7,7 +7,8 @@ import { ClockBar } from "@/components/clock-bar";
 import { NavRail } from "@/components/nav-rail";
 import { Notices } from "@/components/notices";
 import styles from "@/components/shell.module.css";
-import { getInbox, getQueue, getSimulator, getTeam, getUnmatched } from "@/lib/api";
+import { getDemoBudget, getInbox, getQueue, getSimulator, getTeam, getUnmatched } from "@/lib/api";
+import { formatDollars } from "@/lib/format";
 import { currentUser } from "@/lib/role";
 
 import "./globals.css";
@@ -22,15 +23,16 @@ export const metadata: Metadata = {
 
 async function shellData() {
   const user = await currentUser();
-  const [team, simulator, queue, unmatched, inbox] = await Promise.all([
+  const [team, simulator, queue, unmatched, inbox, budget] = await Promise.all([
     getTeam(),
     getSimulator(),
     getQueue(user.user_id),
     getUnmatched(),
     getInbox(),
+    getDemoBudget(),
   ]);
   const approvals = queue.drafts.length + queue.moves.length + queue.documents.length + queue.steps.length + unmatched.length;
-  return { user, team, now: simulator.now, approvals, emails: inbox.length };
+  return { user, team, now: simulator.now, approvals, emails: inbox.length, budget };
 }
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
@@ -63,6 +65,16 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                         ))}
                       </AutoSubmitSelect>
                     </form>
+                    {data.budget && (
+                      <p
+                        className={data.budget.agent_on ? styles.budget : `${styles.budget} ${styles.budgetSpent}`}
+                        title="This public demo calls a real LLM. It switches the agent off when its budget is spent."
+                      >
+                        {data.budget.agent_on
+                          ? `AI budget: ${formatDollars(data.budget.spent_usd)} of ${formatDollars(data.budget.limit_usd)} used`
+                          : "AI budget used up: agent off"}
+                      </p>
+                    )}
                   </>
                 )}
               </header>

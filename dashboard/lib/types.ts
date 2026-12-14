@@ -199,6 +199,9 @@ export type Limits = {
 };
 
 export type SimulatorState = { now: string; limits: Limits };
+
+/** Only on the public demo, which has a fixed AI budget. Mirrors `DemoBudget` in `claims/api/demo.py`. */
+export type DemoBudget = { spent_usd: number; limit_usd: number; agent_on: boolean };
 export type SimulatorUpdate = SimulatorState & { changes: Change[]; follow_ups_sent: number };
 
 // People

@@ -8,6 +8,7 @@ import type {
   ClaimActivity,
   ClaimDetail,
   Conversation,
+  DemoBudget,
   DraftDecision,
   EmailDraft,
   HandlerRow,
@@ -70,6 +71,8 @@ export const getPipeline = cache(() => get<Pipeline>("/claims"));
 
 export const getHandlers = () => get<HandlerRow[]>("/handlers");
 export const getSimulator = () => get<SimulatorState>("/simulator");
+/** Null except on the public demo. */
+export const getDemoBudget = () => getUnless<DemoBudget>([404], "/demo");
 export const advanceClock = (days: number) => send<SimulatorUpdate>("POST", "/simulator/advance", { days });
 export const saveLimits = (limits: Limits) => send<SimulatorUpdate>("PUT", "/simulator/limits", limits);
 export const resetSimulator = () => send<SimulatorState>("POST", "/simulator/reset");
